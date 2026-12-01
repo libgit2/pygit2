@@ -37,6 +37,15 @@ TREE_SHA = '967fce8df97cc71722d3c2a5930ef3e6f1d27b12'
 SUBTREE_SHA = '614fd9a3094bf618ea938fffc00e7d1a54f89ad0'
 
 
+@pytest.mark.parametrize('value', [0, 1.0, None, 'a'])
+def test_reflected_division(barerepo: Repository, value: object) -> None:
+    tree = barerepo[TREE_SHA]
+    assert isinstance(tree, Tree)
+
+    with pytest.raises(TypeError):
+        value / tree  # type: ignore[operator]
+
+
 def assertTreeEntryEqual(entry: Object, sha: str, name: str, filemode: int) -> None:
     assert entry.id == sha
     assert entry.name == name

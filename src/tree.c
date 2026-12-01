@@ -198,6 +198,10 @@ Tree_subscript(Tree *self, PyObject *value)
 PyObject *
 Tree_divide(Tree *self, PyObject *value)
 {
+    if (!PyObject_TypeCheck((PyObject*)self, &TreeType)) {
+        Py_RETURN_NOTIMPLEMENTED;
+    }
+
     if (Object__load((Object*)self) == NULL) { return NULL; } // Lazy load
     return tree_getentry_by_path(self->tree, self->repo, value);
 }
