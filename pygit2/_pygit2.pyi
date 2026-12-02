@@ -3,9 +3,11 @@ from io import DEFAULT_BUFFER_SIZE, IOBase
 from pathlib import Path
 from queue import Queue
 from threading import Event
+from types import NotImplementedType
 from typing import (  # noqa: UP035
     Generic,
     Literal,
+    Never,
     Optional,
     Type,
     TypedDict,
@@ -844,7 +846,7 @@ class Tree(Object):
     def __getitem__(self, index: str | int, /) -> Tree | Blob: ...  # Tree_subscript
     def __iter__(self) -> Iterator[Object]: ...
     def __len__(self) -> int: ...  # Tree_len
-    def __rtruediv__(self, other: str, /) -> Tree | Blob: ...
+    def __rtruediv__(self, other: Never, /) -> NotImplementedType: ...
     def __truediv__(self, other: str, /) -> Tree | Blob: ...  # Tree_divide
 
 @disjoint_base
