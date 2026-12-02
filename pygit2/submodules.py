@@ -200,6 +200,7 @@ class SubmoduleCollection:
         return self.get(name) is not None
 
     def __iter__(self) -> Iterator[Submodule]:
+        """Yield the submodules registered in the repository."""
         for s in self._repository.listall_submodules():
             yield self[s]
 
