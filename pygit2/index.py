@@ -52,7 +52,7 @@ class Index:
         to read from and write to.
         """
         # git_index_free() accepts NULL, so __del__ stays safe if opening fails
-        self._index = ffi.NULL
+        self._index: ffi.NULL_TYPE | ffi.GitIndexC = ffi.NULL
         cindex = ffi.new('git_index **')
         err = C.git_index_open(cindex, encode_fs_path(path))
         check_error(err)
