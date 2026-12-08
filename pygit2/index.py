@@ -51,6 +51,8 @@ class Index:
         If path is supplied, the read and write methods will use that path
         to read from and write to.
         """
+        # git_index_free() accepts NULL, so __del__ stays safe if opening fails
+        self._index = ffi.NULL
         cindex = ffi.new('git_index **')
         err = C.git_index_open(cindex, encode_fs_path(path))
         check_error(err)

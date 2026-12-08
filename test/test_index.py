@@ -25,6 +25,8 @@
 
 """Tests for Index files."""
 
+import gc
+import sys
 from pathlib import Path
 
 import pytest
@@ -300,6 +302,25 @@ def test_entry_repr(testrepo: Repository) -> None:
 
 def test_create_empty() -> None:
     Index()
+
+
+def test_open_failure_does_not_raise_in_del(tmp_path: Path) -> None:
+    # A failed Index(path) must only raise GitError; the half-built object
+    # must not blow up in __del__ when it is garbage collected.
+    bad = tmp_path / 'index'
+    bad.write_bytes(b'not an index')
+
+    unraisable: list[object] = []
+    old_hook = sys.unraisablehook
+    sys.unraisablehook = unraisable.append
+    try:
+        with pytest.raises(pygit2.GitError):
+            Index(bad)
+        gc.collect()
+    finally:
+        sys.unraisablehook = old_hook
+
+    assert unraisable == []
 
 
 def test_create_empty_read_tree_as_string() -> None:
