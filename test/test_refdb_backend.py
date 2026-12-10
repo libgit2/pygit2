@@ -81,7 +81,9 @@ class ProxyRefdbBackend(pygit2.RefdbBackend):
     ) -> Reference:
         return self.source.rename(old_name, new_name, force, who, message)
 
-    def delete(self, ref_name: str, old_id: Oid | str, old_target: str | None) -> None:
+    def delete(
+        self, ref_name: str, old_id: Oid | str | None, old_target: str | None
+    ) -> None:
         return self.source.delete(ref_name, old_id, old_target)
 
     def compress(self) -> None:
