@@ -187,6 +187,7 @@ pygit2_refdb_iterator_free(git_reference_iterator *_iter)
     Py_CLEAR(iter->current);
     Py_DECREF(iter->iterator);
     free(iter->glob);
+    free(iter);
 }
 
 static int
