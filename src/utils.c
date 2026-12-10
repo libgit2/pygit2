@@ -72,6 +72,7 @@ pgit_borrow_fsdefault(PyObject *value, PyObject **tvalue)
     }
 
     PyObject *bytes = PyUnicode_EncodeFSDefault(str);
+    Py_DECREF(str);
     if (bytes == NULL) {
         return NULL;
     }
