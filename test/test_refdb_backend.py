@@ -332,6 +332,89 @@ def test_compress(repo: Repository) -> None:
     assert packed_refs_file.exists()
 
 
+def test_delete_callback(repo: Repository) -> None:
+    # Exercise the custom backend's delete callback through libgit2's
+    # git_reference_delete; it used to call the rename callback instead.
+    refdb = pygit2.Refdb.new(repo)
+    refdb.set_backend(repo.backend)
+    repo.set_refdb(refdb)
+    repo.references.delete('refs/heads/i18n')
+    assert repo.backend.lookup('refs/heads/i18n') is None
+    assert repo.backend.lookup('refs/heads/master') is not None
+
+
+def test_delete_callback_symbolic(repo: Repository) -> None:
+    # libgit2 passes no old id when deleting a symbolic reference.
+    repo.references.create('refs/heads/symbolic', 'refs/heads/master')
+    refdb = pygit2.Refdb.new(repo)
+    refdb.set_backend(repo.backend)
+    repo.set_refdb(refdb)
+    repo.references['refs/heads/symbolic'].delete()
+    assert repo.backend.lookup('refs/heads/symbolic') is None
+
+
+def test_compress_callback(repo: Repository) -> None:
+    # Exercise the custom backend's compress callback through libgit2's
+    # git_refdb_compress; it used to call the rename callback instead.
+    packed_refs_file = Path(repo.path) / 'packed-refs'
+    assert not packed_refs_file.exists()
+    refdb = pygit2.Refdb.new(repo)
+    refdb.set_backend(repo.backend)
+    refdb.compress()
+    assert packed_refs_file.exists()
+
+
+class WriteResultRefdbBackend(ProxyRefdbBackend):
+    """A backend whose write callback returns an object."""
+
+    def __init__(self, source: pygit2.RefdbBackend) -> None:
+        super().__init__(source)
+        self.result = object()
+
+    def write(  # type: ignore[override]
+        self,
+        ref: Reference,
+        force: bool,
+        who: Signature,
+        message: str,
+        old: None | str | Oid,
+        old_target: None | str,
+    ) -> object:
+        super().write(ref, force, who, message, old, old_target)
+        return self.result
+
+
+@utils.requires_refcount
+def test_write_callback_no_leak(testrepo: Repository) -> None:
+    # The value returned by the write callback must be released.
+    backend = WriteResultRefdbBackend(pygit2.RefdbFsBackend(testrepo))
+    refdb = pygit2.Refdb.new(testrepo)
+    refdb.set_backend(backend)
+    testrepo.set_refdb(refdb)
+    refcount = sys.getrefcount(backend.result)
+    master = testrepo.references['refs/heads/master']
+    for i in range(3):
+        testrepo.references.create(f'refs/heads/test-write-{i}', master.target)
+    new_refcount = sys.getrefcount(backend.result)
+    assert new_refcount == refcount
+
+
+class IterRaisingRefdbBackend(ProxyRefdbBackend):
+    def __iter__(self) -> 'IterRaisingRefdbBackend':
+        raise RuntimeError('boom')
+
+
+def test_iterator_callback_raises(testrepo: Repository) -> None:
+    # An exception raised by __iter__ must propagate, not crash the
+    # interpreter.
+    backend = IterRaisingRefdbBackend(pygit2.RefdbFsBackend(testrepo))
+    refdb = pygit2.Refdb.new(testrepo)
+    refdb.set_backend(backend)
+    testrepo.set_refdb(refdb)
+    with pytest.raises(RuntimeError, match='boom'):
+        list(testrepo.references.iterator())
+
+
 def test_has_log(repo: Repository) -> None:
     assert repo.backend.has_log('refs/heads/master')
     assert not repo.backend.has_log('refs/heads/does-not-exist')
