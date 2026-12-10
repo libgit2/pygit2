@@ -25,6 +25,7 @@
 
 """Tests for Refdb objects."""
 
+import subprocess
 import sys
 from collections.abc import Generator, Iterator
 from pathlib import Path
@@ -341,3 +342,69 @@ def test_ensure_log(repo: Repository) -> None:
     assert not repo.backend.has_log('refs/heads/new-log')
     repo.backend.ensure_log('refs/heads/new-log')
     assert repo.backend.has_log('refs/heads/new-log')
+
+
+#
+# Test a custom refdb backend called back from a cffi function.
+#
+
+CHECKOUT_HEAD_SCRIPT = """
+import sys
+import pygit2
+
+
+class ProxyRefdbBackend(pygit2.RefdbBackend):
+    def __init__(self, source):
+        super().__init__()
+        self.source = source
+        self.lookups = 0
+
+    def __iter__(self):
+        return self
+
+    def __next__(self):
+        raise StopIteration
+
+    def exists(self, ref):
+        return self.source.exists(ref)
+
+    def lookup(self, ref):
+        self.lookups += 1
+        return self.source.lookup(ref)
+
+    def write(self, ref, force, who, message, old, old_target):
+        return self.source.write(ref, force, who, message, old, old_target)
+
+    def rename(self, old_name, new_name, force, who, message):
+        return self.source.rename(old_name, new_name, force, who, message)
+
+    def delete(self, ref_name, old_id, old_target):
+        return self.source.delete(ref_name, old_id, old_target)
+
+    def compress(self):
+        return self.source.compress()
+
+    def has_log(self, ref_name):
+        return self.source.has_log(ref_name)
+
+    def ensure_log(self, ref_name):
+        return self.source.ensure_log(ref_name)
+
+
+repo = pygit2.Repository(sys.argv[1])
+backend = ProxyRefdbBackend(pygit2.RefdbFsBackend(repo))
+refdb = pygit2.Refdb.new(repo)
+refdb.set_backend(backend)
+repo.set_refdb(refdb)
+repo.checkout_head()
+assert backend.lookups > 0
+"""
+
+
+def test_checkout_head(testrepo: Repository) -> None:
+    # Repository.checkout_head calls libgit2 through cffi, which releases the
+    # GIL: the backend callbacks must acquire it. Without the GIL the
+    # interpreter crashes, so run in a subprocess.
+    subprocess.run(
+        [sys.executable, '-c', CHECKOUT_HEAD_SCRIPT, testrepo.workdir], check=True
+    )
