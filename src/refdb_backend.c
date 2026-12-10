@@ -196,7 +196,8 @@ pygit2_refdb_backend_iterator(git_reference_iterator **iter,
 {
     struct pygit2_refdb_backend *be = (struct pygit2_refdb_backend *)_be;
     PyObject *iterator = PyObject_GetIter((PyObject *)be->RefdbBackend);
-    assert(iterator);
+    if (iterator == NULL)
+        return GIT_EUSER;
 
     struct pygit2_refdb_iterator *pyiter = calloc(1, sizeof(struct pygit2_refdb_iterator));
     if (pyiter == NULL) {
@@ -331,7 +332,8 @@ pygit2_refdb_backend_write(git_refdb_backend *_be,
         return GIT_EUSER;
     }
 
-    PyObject_CallObject(be->write, args);
+    PyObject *result = PyObject_CallObject(be->write, args);
+    Py_XDECREF(result);
     err = git_error_for_exc();
     Py_DECREF(args);
     return err;
@@ -387,17 +389,23 @@ static int
 pygit2_refdb_backend_del(git_refdb_backend *_be,
         const char *ref_name, const git_oid *_old, const char *old_target)
 {
-    PyObject *args, *old;
+    PyObject *args, *old, *result;
     struct pygit2_refdb_backend *be = (struct pygit2_refdb_backend *)_be;
-    old = git_oid_to_python(_old);
 
-    if ((args = Py_BuildValue("(sOs)", ref_name, old, old_target)) == NULL) {
-        Py_DECREF(old);
+    // libgit2 passes no old id when deleting a symbolic reference
+    if (_old == NULL) {
+        old = Py_None;
+        Py_INCREF(old);
+    } else if ((old = git_oid_to_python(_old)) == NULL) {
         return GIT_EUSER;
     }
-    PyObject_CallObject(be->rename, args);
-    Py_DECREF(old);
+
+    // Py_BuildValue takes ownership of old (N format), even on failure
+    if ((args = Py_BuildValue("(sNz)", ref_name, old, old_target)) == NULL)
+        return GIT_EUSER;
+    result = PyObject_CallObject(be->delete, args);
     Py_DECREF(args);
+    Py_XDECREF(result);
     return git_error_for_exc();
 }
 
@@ -405,7 +413,8 @@ static int
 pygit2_refdb_backend_compress(git_refdb_backend *_be)
 {
     struct pygit2_refdb_backend *be = (struct pygit2_refdb_backend *)_be;
-    PyObject_CallObject(be->rename, NULL);
+    PyObject *result = PyObject_CallObject(be->compress, NULL);
+    Py_XDECREF(result);
     return git_error_for_exc();
 }
 
