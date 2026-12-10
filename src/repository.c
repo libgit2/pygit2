@@ -1362,13 +1362,15 @@ Repository_references_iterator_init(Repository *self, PyObject *args)
     git_reference_iterator *iter;
     RefsIterator *refs_iter;
 
-    refs_iter = PyObject_New(RefsIterator, &RefsIteratorType);
-    if (refs_iter == NULL) {
-        return NULL;
-    }
-
+    // Create the iterator first, so the wrapper never holds an invalid one
     if ((err = git_reference_iterator_new(&iter, self->repo)) < 0)
         return Error_set(err);
+
+    refs_iter = PyObject_New(RefsIterator, &RefsIteratorType);
+    if (refs_iter == NULL) {
+        git_reference_iterator_free(iter);
+        return NULL;
+    }
 
     refs_iter->iterator = iter;
     return (PyObject*)refs_iter;

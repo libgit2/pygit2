@@ -415,6 +415,30 @@ def test_iterator_callback_raises(testrepo: Repository) -> None:
         list(testrepo.references.iterator())
 
 
+@utils.requires_refcount
+def test_iterator_callback_raises_no_leak(testrepo: Repository) -> None:
+    # A failed iterator setup must not leak the iterator wrapper object.
+    backend = IterRaisingRefdbBackend(pygit2.RefdbFsBackend(testrepo))
+    refdb = pygit2.Refdb.new(testrepo)
+    refdb.set_backend(backend)
+    testrepo.set_refdb(refdb)
+
+    def fail() -> None:
+        try:
+            testrepo.references_iterator_init()
+        except RuntimeError:
+            pass
+
+    for _ in range(100):
+        fail()
+    blocks = sys.getallocatedblocks()
+    for _ in range(10000):
+        fail()
+    new_blocks = sys.getallocatedblocks()
+    # One leaked object per call would add about 10000 blocks
+    assert new_blocks - blocks < 1000
+
+
 def test_has_log(repo: Repository) -> None:
     assert repo.backend.has_log('refs/heads/master')
     assert not repo.backend.has_log('refs/heads/does-not-exist')
