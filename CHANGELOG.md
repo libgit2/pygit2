@@ -1,3 +1,47 @@
+# 1.21.1 (UNRELEASED)
+
+- Fix custom refdb backends: the callbacks now acquire the GIL before calling
+  into Python, fixing crashes when libgit2 runs them from cffi (e.g.
+  `Repository.checkout_head()`, rebase, fetch)
+  [#1515](https://github.com/libgit2/pygit2/pull/1515)
+
+- Fix custom refdb backends: the delete and compress callbacks called the
+  backend's `rename` method instead of `delete`/`compress`; deleting a
+  symbolic reference or raising from `__iter__` crashed the interpreter;
+  the write callback and reference iterators leaked references
+  [#1517](https://github.com/libgit2/pygit2/pull/1517)
+
+- Fix a reference leak when converting paths to C strings, affecting tree
+  lookups, `TreeBuilder`, references, ODB paths and several `Repository`
+  methods
+  [#1516](https://github.com/libgit2/pygit2/pull/1516)
+
+- Fix `FilterList.apply_to_*` truncating output at the first NUL byte;
+  `Repository.raw_message` had the same issue with `MERGE_MSG`
+  [#1507](https://github.com/libgit2/pygit2/issues/1507)
+  [#1510](https://github.com/libgit2/pygit2/pull/1510)
+
+- Fix crash in reflected `Tree` division: a non-tree left operand (e.g.
+  `"foo" / tree`) now raises `TypeError` instead of crashing; type
+  `Tree.__rtruediv__` as uncallable in the stub
+  [#1505](https://github.com/libgit2/pygit2/issues/1505)
+  [#1511](https://github.com/libgit2/pygit2/pull/1511)
+
+- Fix `AttributeError` ignored in `Index.__del__` when opening the index
+  fails
+  [#1513](https://github.com/libgit2/pygit2/issues/1513)
+  [#1514](https://github.com/libgit2/pygit2/pull/1514)
+
+- Fix building with setuptools 84.2.x outside PyPy/Windows: the build
+  requirement exclusion for the setuptools bug is now scoped to that
+  platform
+  [#1509](https://github.com/libgit2/pygit2/issues/1509)
+
+- Documentation: iteration and lookup on `SubmoduleCollection`
+  [#1493](https://github.com/libgit2/pygit2/issues/1493)
+  [#1512](https://github.com/libgit2/pygit2/pull/1512)
+
+
 # 1.21.0 (2026-11-04)
 
 - Add support for Python 3.15
