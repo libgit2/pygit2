@@ -26,6 +26,8 @@
 """Tests for Blob objects."""
 
 import io
+import threading
+import time
 from pathlib import Path
 from queue import Queue
 from threading import Event
@@ -319,3 +321,46 @@ def test_blob_partial_read(bigrepo: Repository) -> None:
             break
     reader.close()
     assert not reader.raw._thread.is_alive()  # type: ignore[attr-defined]
+
+
+def test_blobio_close_early_many_chunks(testrepo: Repository) -> None:
+    # Regression test: closing the reader after a partial read must not
+    # deadlock with the writer thread. Use a blob spanning many more chunks
+    # than the reader consumes; close() runs in a thread so a regression
+    # fails the test instead of hanging the test suite.
+    data = (b'x' * 100 + b'\n') * 100_000  # ~10 MB, > 1000 chunks
+    blob_oid = testrepo.create_blob(data)
+    blob = testrepo[blob_oid]
+    assert isinstance(blob, pygit2.Blob)
+    reader = pygit2.BlobIO(blob)
+    for i, line in enumerate(reader):
+        if i >= 3:
+            break
+    closer = threading.Thread(target=reader.close, daemon=True)
+    closer.start()
+    closer.join(timeout=10)
+    assert not closer.is_alive()
+    assert not reader.raw._thread.is_alive()  # type: ignore[attr-defined]
+
+
+@pytest.mark.filterwarnings('ignore::pytest.PytestUnhandledThreadExceptionWarning')
+def test_blobio_close_with_failed_writer(testrepo: Repository) -> None:
+    # Regression test: if the writer thread dies before signaling EOF (here
+    # an invalid commit_id makes it raise), close() must not wait forever
+    # for the writer to reach its close callback.
+    blob_oid = testrepo.create_blob_fromworkdir('bye.txt')
+    blob = testrepo[blob_oid]
+    assert isinstance(blob, pygit2.Blob)
+    reader = pygit2.BlobIO(
+        blob,
+        as_path='bye.txt',
+        flags=BlobFilter.ATTRIBUTES_FROM_COMMIT,
+        commit_id='not-a-valid-oid',  # type: ignore[arg-type]
+    )
+    # Wait for the writer thread to die
+    while reader.raw._thread.is_alive():  # type: ignore[attr-defined]
+        time.sleep(0.01)
+    closer = threading.Thread(target=reader.close, daemon=True)
+    closer.start()
+    closer.join(timeout=10)
+    assert not closer.is_alive()
