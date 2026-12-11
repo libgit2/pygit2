@@ -1,12 +1,16 @@
 import io
 import threading
-import time
 from contextlib import AbstractContextManager
-from queue import Queue
+from queue import Empty, Queue
 from typing import Optional
 
 from ._pygit2 import Blob, Oid
 from .enums import BlobFilter
+
+# Seconds. The writer thread signals EOF via `_writer_closed`, not through
+# the queue, so consumers wait with a timeout and re-check it. The bounded
+# wait is what makes a lost wakeup self-heal instead of deadlocking.
+_POLL_TIMEOUT = 0.1
 
 
 class _BlobIO(io.RawIOBase):
@@ -60,17 +64,24 @@ class _BlobIO(io.RawIOBase):
     def readinto(self, b, /):
         try:
             while self._chunk is None:
-                self._ready.wait()
-                if self._queue.empty():
-                    if self._writer_closed.is_set():
+                if self._writer_closed.is_set():
+                    try:
+                        chunk = self._queue.get_nowait()
+                    except Empty:
                         # EOF
                         return 0
-                    self._ready.clear()
-                    time.sleep(0)
-                    continue
-                chunk = self._queue.get()
+                else:
+                    # The bounded wait is what makes a lost wakeup
+                    # self-heal instead of deadlocking.
+                    try:
+                        chunk = self._queue.get(timeout=_POLL_TIMEOUT)
+                    except Empty:
+                        continue
                 if chunk:
                     self._chunk = chunk
+                elif self._writer_closed.is_set():
+                    # EOF
+                    return 0
 
             if len(self._chunk) <= len(b):
                 bytes_written = len(self._chunk)
@@ -85,21 +96,32 @@ class _BlobIO(io.RawIOBase):
             return 0
 
     def close(self) -> None:
+        if self._queue is None:
+            # Already closed
+            return
         try:
             # The writer thread may be blocked in queue.put() because the
-            # queue (maxsize=1) still holds a chunk that was never consumed
+            # queue (maxsize=1) still holds chunks that were never consumed
             # (e.g. the reader stopped before reaching EOF). Draining the
-            # queue must happen *before* (not after) waiting for
-            # `_writer_closed`, otherwise the writer can never make progress
-            # to reach its close callback and this would deadlock.
+            # queue must happen while waiting for `_writer_closed`,
+            # otherwise the writer can never make progress to reach its
+            # close callback and this would deadlock.
             while True:
-                self._ready.wait()
-                while self._queue is not None and not self._queue.empty():
-                    self._queue.get()
-                if self._writer_closed.is_set():
-                    # Done
+                try:
+                    while not self._writer_closed.is_set():
+                        # The bounded wait is what makes a lost wakeup
+                        # self-heal instead of deadlocking.
+                        self._queue.get(timeout=_POLL_TIMEOUT)
+                    # The writer is closed, so all chunks have been written
+                    # already and can be drained without waiting.
+                    while True:
+                        self._queue.get_nowait()
+                except Empty:
+                    pass
+                if self._writer_closed.is_set() or not self._thread.is_alive():
+                    # Done: the writer either reached its close callback or
+                    # died, in both cases no more data will come.
                     break
-                self._ready.clear()
             self._thread.join()
         except KeyboardInterrupt:
             pass
