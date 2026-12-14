@@ -33,6 +33,15 @@
 #include <git2.h>
 #include "types.h"
 
-PyObject *wrap_odb_backend(git_odb_backend *c_odb_backend);
+PyObject *wrap_odb_backend(git_odb_backend *c_odb_backend, Odb *parent);
+int backend_is_custom(OdbBackend *self);
+
+static inline git_odb_backend *
+OdbBackend_backend(OdbBackend *self)
+{
+    if (self->kind == ODB_BACKEND_CUSTOM)
+        return &self->custom.backend;
+    return self->builtin.odb_backend;
+}
 
 #endif
