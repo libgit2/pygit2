@@ -92,6 +92,32 @@ def test_patch_create_from_buffers() -> None:
     assert patch.text == BLOB_PATCH
 
 
+def test_patch_create_from_buffers_delete() -> None:
+    old_copy = bytes(bytearray(BLOB_OLD_CONTENT))
+    new_copy = bytes(bytearray(BLOB_NEW_CONTENT[::]))
+    assert old_copy is not BLOB_OLD_CONTENT
+    assert isinstance(old_copy, bytes)
+    assert new_copy is not BLOB_NEW_CONTENT
+    assert isinstance(new_copy, bytes)
+    patch = pygit2.Patch.create_from(
+        old_copy,
+        new_copy,
+        old_as_path=BLOB_OLD_PATH,
+        new_as_path=BLOB_NEW_PATH,
+    )
+
+    # Test that also old/new as bytes are correctly refcounted by patch
+    del old_copy
+    del new_copy
+
+    # Create new objects to more reliably crash.
+    # Should trigger buffer reuse and let the assert fail consistently
+    # if the patch does not keep a strong reference to either of the buffers.
+    _spray1 = bytes(bytearray(b'o' * len(BLOB_OLD_CONTENT) + b'\n'))
+    _spray2 = bytes(bytearray(b'n' * len(BLOB_NEW_CONTENT) + b'\n'))
+    assert patch.text == BLOB_PATCH
+
+
 def test_patch_create_from_blobs(testrepo: Repository) -> None:
     old_blob = testrepo[BLOB_OLD_SHA]
     new_blob = testrepo[BLOB_NEW_SHA]

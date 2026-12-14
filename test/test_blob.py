@@ -26,6 +26,7 @@
 """Tests for Blob objects."""
 
 import io
+import sys
 import threading
 import time
 from pathlib import Path
@@ -190,6 +191,23 @@ def test_diff_blob_to_buffer_patch_patch(testrepo: Repository) -> None:
     assert isinstance(blob, pygit2.Blob)
     patch = blob.diff_to_buffer('hello world')
     assert patch.text == BLOB_PATCH
+
+
+@utils.requires_refcount
+def test_diff_blob_to_buffer_refcount(testrepo: Repository) -> None:
+    blob = testrepo[BLOB_SHA]
+    assert isinstance(blob, pygit2.Blob)
+    buffer = bytes(bytearray(b'new content here\n'))
+    start = sys.getrefcount(buffer)
+
+    # The patch must keep a strong reference to the buffer
+    patch = blob.diff_to_buffer(buffer)
+    with_patch = sys.getrefcount(buffer)
+    assert with_patch == start + 1
+
+    del patch
+    end = sys.getrefcount(buffer)
+    assert end == start
 
 
 def test_diff_blob_to_buffer_delete(testrepo: Repository) -> None:

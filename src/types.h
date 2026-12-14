@@ -143,8 +143,8 @@ typedef struct {
 typedef struct {
     PyObject_HEAD
     git_patch *patch;
-    Blob* oldblob;
-    Blob* newblob;
+    PyObject *oldobj; /* Either a Blob or a bytes object */
+    PyObject *newobj; /* Either a Blob or a bytes object */
 } Patch;
 
 /* git_diff */

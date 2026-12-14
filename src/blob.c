@@ -95,7 +95,7 @@ Blob_diff(Blob *self, PyObject *args, PyObject *kwds)
     if (err < 0)
         return Error_set(err);
 
-    return wrap_patch(patch, self, other);
+    return wrap_patch(patch, (PyObject*)self, (PyObject*)other);
 }
 
 
@@ -127,14 +127,18 @@ Blob_diff_to_buffer(Blob *self, PyObject *args, PyObject *kwds)
     git_diff_options opts = GIT_DIFF_OPTIONS_INIT;
     git_patch *patch;
     char *old_as_path = NULL, *buffer_as_path = NULL;
+    PyObject *py_buffer = NULL;
     const char *buffer = NULL;
-    Py_ssize_t buffer_len;
+    Py_ssize_t buffer_len = 0;
     int err;
     char *keywords[] = {"buffer", "flags", "old_as_path", "buffer_as_path", NULL};
 
-    if (!PyArg_ParseTupleAndKeywords(args, kwds, "|z#Iss", keywords,
-                                     &buffer, &buffer_len, &opts.flags,
+    if (!PyArg_ParseTupleAndKeywords(args, kwds, "|OIss", keywords,
+                                     &py_buffer, &opts.flags,
                                      &old_as_path, &buffer_as_path))
+        return NULL;
+
+    if (py_buffer && !PyArg_Parse(py_buffer, "z#", &buffer, &buffer_len))
         return NULL;
 
     if (Object__load((Object*)self) == NULL) { return NULL; } // Lazy load
@@ -145,7 +149,7 @@ Blob_diff_to_buffer(Blob *self, PyObject *args, PyObject *kwds)
     if (err < 0)
         return Error_set(err);
 
-    return wrap_patch(patch, self, NULL);
+    return wrap_patch(patch, (PyObject*)self, py_buffer);
 }
 
 
