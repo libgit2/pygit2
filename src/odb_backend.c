@@ -36,25 +36,13 @@
 #include <Python.h>
 #include "error.h"
 #include "object.h"
+#include "odb_backend.h"
 #include "oid.h"
 #include "types.h"
 #include "utils.h"
 #include <git2/odb_backend.h>
 #include <git2/sys/alloc.h>
 #include <git2/sys/odb_backend.h>
-
-/*
- * pgit_odb_backend_t is a container for the state associated with a custom
- * implementation of git_odb_backend. The git_odb_backend field's function
- * pointers are assigned to the pgit_odb_backend_* functions, which handle
- * translating between the libgit2 ABI and the Python ABI.
- * It holds a pointer to the <OdbBackend> subclass, which must implement
- * the callbacks in Python.
- */
-typedef struct {
-    git_odb_backend backend;
-    PyObject *py_backend;
-} pgit_odb_backend;
 
 /*
  * The callbacks below may be called by libgit2 without the GIL: cffi releases
@@ -335,12 +323,12 @@ OdbBackend_init(OdbBackend *self, PyObject *args, PyObject *kwds)
     }
 
     // Create the C backend
-    pgit_odb_backend *custom_backend = calloc(1, sizeof(pgit_odb_backend));
-    if (custom_backend == NULL) {
-        PyErr_NoMemory();
-        return -1;
-    }
+    pgit_odb_backend *custom_backend = &self->custom;
+    // Keep the owning Odb if __init__ runs again after add_backend
+    git_odb *odb = self->kind == ODB_BACKEND_CUSTOM ? custom_backend->backend.odb : NULL;
+    memset(custom_backend, 0, sizeof(*custom_backend));
     custom_backend->backend.version = GIT_ODB_BACKEND_VERSION;
+    custom_backend->backend.odb = odb;
 
     // Fill the member methods
     custom_backend->backend.free = pgit_odb_backend_free;
@@ -360,18 +348,29 @@ OdbBackend_init(OdbBackend *self, PyObject *args, PyObject *kwds)
 
     // Cross reference (don't incref because it's something internal)
     custom_backend->py_backend = (PyObject *)self;
-    self->odb_backend = (git_odb_backend *)custom_backend;
+    self->kind = ODB_BACKEND_CUSTOM;
 
     return 0;
 }
 
+/* True for backends implemented in Python (OdbBackend subclasses). */
+int
+backend_is_custom(OdbBackend *self)
+{
+    return self->kind == ODB_BACKEND_CUSTOM;
+}
+
+/*
+ * Custom backends embed their pgit_odb_backend. If one was added to an Odb,
+ * that Odb held a reference to this object until git_odb_free released it
+ * in pgit_odb_backend_free, so libgit2 no longer uses the struct here.
+ */
 void
 OdbBackend_dealloc(OdbBackend *self)
 {
-    if (self->odb_backend && self->odb_backend->read == pgit_odb_backend_read) {
-        pgit_odb_backend *custom_backend = (pgit_odb_backend *)self->odb_backend;
-        free(custom_backend);
-    }
+    if (self->kind == ODB_BACKEND_BUILTIN)
+        // Wrapper from Odb.backends: the backend is owned by parent
+        Py_CLEAR(self->builtin.parent);
 
     Py_TYPE(self)->tp_free((PyObject *) self);
 }
@@ -401,7 +400,7 @@ OdbBackend_as_iter(OdbBackend *self)
     if (accum == NULL)
         return NULL;
 
-    int err = self->odb_backend->foreach(self->odb_backend, OdbBackend_build_as_iter, (void*)accum);
+    int err = OdbBackend_backend(self)->foreach(OdbBackend_backend(self), OdbBackend_build_as_iter, (void*)accum);
     if (err == GIT_EUSER && PyErr_Occurred()) {
         Py_DECREF(accum);
         return NULL;
@@ -433,14 +432,14 @@ OdbBackend_read(OdbBackend *self, PyObject *py_hex)
     size_t len, size;
     void *data;
 
-    if (self->odb_backend->read == NULL)
+    if (OdbBackend_backend(self)->read == NULL)
         Py_RETURN_NOTIMPLEMENTED;
 
     len = py_oid_to_git_oid(py_hex, &oid);
     if (len == 0)
         return NULL;
 
-    err = self->odb_backend->read(&data, &size, &type, self->odb_backend, &oid);
+    err = OdbBackend_backend(self)->read(&data, &size, &type, OdbBackend_backend(self), &oid);
     if (err != 0) {
         Error_set_oid(err, &oid, len);
         return NULL;
@@ -448,7 +447,7 @@ OdbBackend_read(OdbBackend *self, PyObject *py_hex)
 
     PyObject *tuple = Py_BuildValue("(ny#)", type, data, size);
 
-    git_odb_backend_data_free(self->odb_backend, data);
+    git_odb_backend_data_free(OdbBackend_backend(self), data);
 
     return tuple;
 }
@@ -468,14 +467,14 @@ OdbBackend_read_prefix(OdbBackend *self, PyObject *py_hex)
     size_t len, size;
     void *data;
 
-    if (self->odb_backend->read_prefix == NULL)
+    if (OdbBackend_backend(self)->read_prefix == NULL)
         Py_RETURN_NOTIMPLEMENTED;
 
     len = py_oid_to_git_oid(py_hex, &oid);
     if (len == 0)
         return NULL;
 
-    err = self->odb_backend->read_prefix(&oid_out, &data, &size, &type, self->odb_backend, &oid, len);
+    err = OdbBackend_backend(self)->read_prefix(&oid_out, &data, &size, &type, OdbBackend_backend(self), &oid, len);
     if (err != 0) {
         if (err == GIT_EUSER && PyErr_Occurred())
             return NULL;
@@ -488,7 +487,7 @@ OdbBackend_read_prefix(OdbBackend *self, PyObject *py_hex)
 
     PyObject *tuple = Py_BuildValue("(ny#N)", type, data, size, py_oid_out);
 
-    git_odb_backend_data_free(self->odb_backend, data);
+    git_odb_backend_data_free(OdbBackend_backend(self), data);
 
     return tuple;
 }
@@ -506,14 +505,14 @@ OdbBackend_read_header(OdbBackend *self, PyObject *py_hex)
     git_object_t type;
     git_oid oid;
 
-    if (self->odb_backend->read_header == NULL)
+    if (OdbBackend_backend(self)->read_header == NULL)
         Py_RETURN_NOTIMPLEMENTED;
 
     len = py_oid_to_git_oid(py_hex, &oid);
     if (len == 0)
         return NULL;
 
-    err = self->odb_backend->read_header(&len, &type, self->odb_backend, &oid);
+    err = OdbBackend_backend(self)->read_header(&len, &type, OdbBackend_backend(self), &oid);
     if (err != 0) {
         Error_set_oid(err, &oid, len);
         return NULL;
@@ -534,14 +533,14 @@ OdbBackend_exists(OdbBackend *self, PyObject *py_hex)
     size_t len;
     git_oid oid;
 
-    if (self->odb_backend->exists == NULL)
+    if (OdbBackend_backend(self)->exists == NULL)
         Py_RETURN_NOTIMPLEMENTED;
 
     len = py_oid_to_git_oid(py_hex, &oid);
     if (len == 0)
         return NULL;
 
-    result = self->odb_backend->exists(self->odb_backend, &oid);
+    result = OdbBackend_backend(self)->exists(OdbBackend_backend(self), &oid);
     if (result < 0)
         return Error_set(result);
     else if (result == 0)
@@ -563,7 +562,7 @@ OdbBackend_exists_prefix(OdbBackend *self, PyObject *py_hex)
     size_t len;
     git_oid oid;
 
-    if (self->odb_backend->exists_prefix == NULL)
+    if (OdbBackend_backend(self)->exists_prefix == NULL)
         Py_RETURN_NOTIMPLEMENTED;
 
     len = py_oid_to_git_oid(py_hex, &oid);
@@ -571,7 +570,7 @@ OdbBackend_exists_prefix(OdbBackend *self, PyObject *py_hex)
         return NULL;
 
     git_oid out;
-    result = self->odb_backend->exists_prefix(&out, self->odb_backend, &oid, len);
+    result = OdbBackend_backend(self)->exists_prefix(&out, OdbBackend_backend(self), &oid, len);
 
     if (result < 0) {
         if (result == GIT_EUSER && PyErr_Occurred())
@@ -595,10 +594,10 @@ PyDoc_STRVAR(OdbBackend_refresh__doc__,
 PyObject *
 OdbBackend_refresh(OdbBackend *self)
 {
-    if (self->odb_backend->refresh == NULL)
+    if (OdbBackend_backend(self)->refresh == NULL)
         Py_RETURN_NOTIMPLEMENTED;
 
-    self->odb_backend->refresh(self->odb_backend);
+    OdbBackend_backend(self)->refresh(OdbBackend_backend(self));
     Py_RETURN_NONE;
 }
 
@@ -663,14 +662,67 @@ PyTypeObject OdbBackendType = {
     0,                                         /* tp_new            */
 };
 
+/*
+ * Return a Python object for a backend owned by parent:
+ * - Custom backend: the original Python object, with its real class.
+ * - Built-in backend: a wrapper that keeps parent, and with it the
+ *   git_odb_backend, alive.
+ */
 PyObject *
-wrap_odb_backend(git_odb_backend *odb_backend)
+wrap_odb_backend(git_odb_backend *odb_backend, Odb *parent)
 {
-    OdbBackend *py_backend = PyObject_New(OdbBackend, &OdbBackendType);
-    if (py_backend)
-        py_backend->odb_backend = odb_backend;
+    if (odb_backend->read == pgit_odb_backend_read) {
+        PyObject *py_backend = ((pgit_odb_backend *)odb_backend)->py_backend;
+        Py_INCREF(py_backend);
+        return py_backend;
+    }
 
-    return (PyObject *)py_backend;
+    OdbBackend *wrapper = PyObject_New(OdbBackend, &OdbBackendType);
+    if (wrapper == NULL)
+        return NULL;
+
+    wrapper->kind = ODB_BACKEND_BUILTIN;
+    wrapper->builtin.odb_backend = odb_backend;
+    Py_INCREF(parent);
+    wrapper->builtin.parent = parent;
+
+    return (PyObject *)wrapper;
+}
+
+/*
+ * Shared dealloc for the built-in backends (pack and loose), whose
+ * git_odb_backend is allocated and freed by libgit2.
+ *
+ * - Added to an Odb: the Odb owns the git_odb_backend and frees it in
+ *   git_odb_free, so only release our reference to the Odb.
+ * - Never added (parent is NULL): nobody else owns the
+ *   git_odb_backend, so free it here.
+ */
+static void
+OdbBackend_builtin_dealloc(OdbBackend *self)
+{
+    if (self->builtin.parent != NULL) {
+        // backend is owned by parent Odb
+        Py_CLEAR(self->builtin.parent);
+    } else if (self->builtin.odb_backend != NULL) {
+        // Not yet added, so free the backend here (NULL if init failed)
+        self->builtin.odb_backend->free(self->builtin.odb_backend);
+        self->builtin.odb_backend = NULL;
+    }
+
+    Py_TYPE(self)->tp_free((PyObject *)self);
+}
+
+static void
+OdbBackendPack_dealloc(OdbBackendPack *self)
+{
+    OdbBackend_builtin_dealloc(&self->super);
+}
+
+static void
+OdbBackendLoose_dealloc(OdbBackendLoose *self)
+{
+    OdbBackend_builtin_dealloc(&self->super);
 }
 
 PyDoc_STRVAR(OdbBackendPack__doc__, "Object database backend for packfiles.");
@@ -692,7 +744,7 @@ OdbBackendPack_init(OdbBackendPack *self, PyObject *args, PyObject *kwds)
     if (path == NULL)
         return -1;
 
-    int err = git_odb_backend_pack(&self->super.odb_backend, path);
+    int err = git_odb_backend_pack(&self->super.builtin.odb_backend, path);
     Py_DECREF(tvalue);
     if (err) {
         Error_set(err);
@@ -707,7 +759,7 @@ PyTypeObject OdbBackendPackType = {
     "_pygit2.OdbBackendPack",                  /* tp_name           */
     sizeof(OdbBackendPack),                    /* tp_basicsize      */
     0,                                         /* tp_itemsize       */
-    0,                                         /* tp_dealloc        */
+    (destructor)OdbBackendPack_dealloc,        /* tp_dealloc        */
     0,                                         /* tp_print          */
     0,                                         /* tp_getattr        */
     0,                                         /* tp_setattr        */
@@ -786,7 +838,7 @@ OdbBackendLoose_init(OdbBackendLoose *self, PyObject *args, PyObject *kwds)
     if (path == NULL)
         return -1;
 
-    int err = git_odb_backend_loose(&self->super.odb_backend, path, compression_level,
+    int err = git_odb_backend_loose(&self->super.builtin.odb_backend, path, compression_level,
                                     do_fsync, dir_mode, file_mode);
     Py_DECREF(tvalue);
     if (err) {
@@ -802,7 +854,7 @@ PyTypeObject OdbBackendLooseType = {
     "_pygit2.OdbBackendLoose",                 /* tp_name           */
     sizeof(OdbBackendLoose),                   /* tp_basicsize      */
     0,                                         /* tp_itemsize       */
-    0,                                         /* tp_dealloc        */
+    (destructor)OdbBackendLoose_dealloc,       /* tp_dealloc        */
     0,                                         /* tp_print          */
     0,                                         /* tp_getattr        */
     0,                                         /* tp_setattr        */

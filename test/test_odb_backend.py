@@ -29,6 +29,7 @@
 import binascii
 import subprocess
 import sys
+import weakref
 from collections.abc import Generator, Iterator
 from pathlib import Path
 
@@ -279,6 +280,103 @@ def test_foreach_cb_bad_oid(barerepo: Repository) -> None:
     odb.add_backend(backend, 1)
     with pytest.raises(pygit2.InvalidError):
         next(iter(odb))
+
+
+@utils.requires_refcount
+def test_backend_get_no_leak(barerepo: Repository) -> None:
+    path = Path(barerepo.path) / 'objects'
+    backend = pygit2.OdbBackendPack(path)
+    odb = pygit2.Odb()
+    odb.add_backend(backend, 1)
+    odb_before = sys.getrefcount(odb)
+    plain = object()
+
+    returned_backend = next(iter(odb.backends))
+    # Returned backend doesn't leak
+    assert sys.getrefcount(returned_backend) == sys.getrefcount(plain)
+    # Returned backend keeps Odb alive
+    assert sys.getrefcount(odb) == odb_before + 1
+
+
+@utils.requires_refcount
+def test_unregistered_backend_no_leak(barerepo: Repository) -> None:
+    path = Path(barerepo.path) / 'objects'
+    plain = object()
+    expected = sys.getrefcount(plain)
+
+    # Unregistered backends are owned
+    backend: pygit2.OdbBackend = pygit2.OdbBackendPack(path)
+    assert sys.getrefcount(backend) == expected
+
+    backend = pygit2.OdbBackendLoose(path, 5, False)
+    assert sys.getrefcount(backend) == expected
+
+    source = pygit2.OdbBackendPack(path)
+    backend = ProxyBackend(source)
+    assert sys.getrefcount(backend) == expected
+
+
+def test_registering_backend_twice(barerepo: Repository) -> None:
+    path = Path(barerepo.path) / 'objects'
+    backend = pygit2.OdbBackendPack(path)
+    odb = pygit2.Odb()
+    # Add backend moves ownership of backend to odb, so we can't add it twice.
+    # Causes a double-free without the corresponding fix.
+    odb.add_backend(backend, 1)
+    with pytest.raises(ValueError):
+        odb.add_backend(backend, 1)
+
+
+def test_builtin_backend_outlives_odb(barerepo: Repository) -> None:
+    # A built-in backend keeps its Odb, which owns the git_odb_backend, alive.
+    path = Path(barerepo.path) / 'objects'
+
+    def get_backend() -> pygit2.OdbBackendPack:
+        backend = pygit2.OdbBackendPack(path)
+        odb = pygit2.Odb()
+        odb.add_backend(backend, 1)
+        assert backend.exists(BLOB_OID)
+        return backend
+
+    backend = get_backend()
+    assert backend.exists(BLOB_OID)
+
+
+@utils.requires_refcount
+def test_custom_backend_freed_with_odb(barerepo: Repository) -> None:
+    # No reference cycle: the custom backend is freed once the Odb is gone.
+    path = Path(barerepo.path) / 'objects'
+    odb = pygit2.Odb()
+    backend = ProxyBackend(pygit2.OdbBackendPack(path))
+    odb.add_backend(backend, 1)
+
+    ref = weakref.ref(backend)
+    del backend
+    assert ref() is not None
+
+    del odb
+    assert ref() is None
+
+
+def test_add_uninitialized_backend() -> None:
+    class NoInit(pygit2.OdbBackend):
+        def __init__(self) -> None:
+            pass
+
+    odb = pygit2.Odb()
+    with pytest.raises(pygit2.InvalidError):
+        odb.add_backend(NoInit(), 1)
+
+
+def test_custom_backend_reinit_keeps_odb(barerepo: Repository) -> None:
+    path = Path(barerepo.path) / 'objects'
+    backend = ProxyBackend(pygit2.OdbBackendPack(path))
+    odb = pygit2.Odb()
+    odb.add_backend(backend, 1)
+
+    pygit2.OdbBackend.__init__(backend)
+    with pytest.raises(ValueError):
+        pygit2.Odb().add_backend(backend, 1)
 
 
 #

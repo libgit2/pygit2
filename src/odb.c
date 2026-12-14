@@ -34,6 +34,7 @@
 #include "types.h"
 #include "utils.h"
 #include <git2/odb.h>
+#include <git2/sys/odb_backend.h>
 
 extern PyTypeObject OdbBackendType;
 
@@ -337,11 +338,24 @@ Odb_add_backend(Odb *self, PyObject *args)
         return NULL;
     }
 
-    err = git_odb_add_backend(self->odb, backend->odb_backend, priority);
+    // NULL if __init__ never ran; git_odb_add_backend rejects it below
+    if (OdbBackend_backend(backend) != NULL && OdbBackend_backend(backend)->odb != NULL) {
+        PyErr_SetString(PyExc_ValueError, "backend already added to an Odb");
+        return NULL;
+    }
+
+    err = git_odb_add_backend(self->odb, OdbBackend_backend(backend), priority);
     if (err != 0)
         return Error_set(err);
 
-    Py_INCREF(backend);
+    if (backend_is_custom(backend)) {
+        // For custom backends, we transfer ownership of a strong ref to C
+        Py_INCREF(backend);
+    } else {
+        // Built-in backends are owned by the Odb now, so we need to keep the Odb alive
+        Py_INCREF(self);
+        backend->builtin.parent = self;
+    }
 
     Py_RETURN_NONE;
 }
@@ -381,13 +395,12 @@ Odb_backends__get__(Odb *self)
             goto exit;
         }
 
-        // XXX This won't return the correct class for custom backends (add a
-        // test and fix)
-        py_backend = wrap_odb_backend(backend);
+        py_backend = wrap_odb_backend(backend, self);
         if (py_backend == NULL)
             goto exit;
 
         err = PyList_Append(accum, py_backend);
+        Py_DECREF(py_backend);
         if (err != 0)
             goto exit;
     }
