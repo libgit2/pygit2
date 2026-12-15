@@ -11,7 +11,7 @@ and a high-level, Pythonic API for repository manipulation.
 - **License**: GPLv2 with linking exception (see `COPYING`)
 - **Maintainer**: J. David Ibáñez
 - **Python Support**: 3.11 – 3.15 and PyPy3 7.3+
-- **libgit2 Version**: 1.9.7
+- **libgit2 Version**: 1.9.8
 - **Homepage**: <https://www.pygit2.org/>
 - **Repository**: <https://github.com/libgit2/pygit2>
 
@@ -106,7 +106,7 @@ handles libgit2 compilation via CMake.
 make
 
 # Or manually:
-LIBSSH2_VERSION=1.11.1 LIBGIT2_VERSION=1.9.7 sh build.sh
+LIBSSH2_VERSION=1.11.1 LIBGIT2_VERSION=1.9.8 sh build.sh
 
 # Build a wheel and bundle the shared libraries into it
 sh build.sh wheel
@@ -250,9 +250,9 @@ GitHub Actions workflows live in `.github/workflows/`:
 
 The `cibuildwheel` configuration in `pyproject.toml` pins:
 
-- `LIBGIT2_VERSION="1.9.7"`
+- `LIBGIT2_VERSION="1.9.8"`
 - `LIBSSH2_VERSION="1.11.1"`
-- `OPENSSL_VERSION="3.5.9"`
+- `OPENSSL_VERSION="3.5.10"`
 
 and skips `*musllinux_ppc64le` plus testing on `*-*linux_ppc64le`,
 `*-*linux_riscv64` and `pp*-macosx_arm64`. On Windows it uses the
