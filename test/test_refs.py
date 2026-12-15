@@ -351,6 +351,22 @@ def test_references_iterator_init(testrepo: Repository) -> None:
     assert iter.__class__.__name__ == 'RefsIterator'
 
 
+def test_references_iterator_iter(testrepo: Repository) -> None:
+    repo = testrepo
+    iter = repo.references_iterator_init()
+
+    assert sorted(ref.name for ref in iter) == sorted(repo.listall_references())
+    with pytest.raises(StopIteration):
+        next(iter)
+
+
+def test_references_iterator_next_bad_iterator(testrepo: Repository) -> None:
+    with pytest.raises(TypeError):
+        testrepo.references_iterator_next(None)  # type: ignore[arg-type]
+    with pytest.raises(TypeError):
+        testrepo.references_iterator_next(iter([]))
+
+
 def test_references_iterator_next(testrepo: Repository) -> None:
     repo = testrepo
     repo.create_reference(

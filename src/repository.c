@@ -1334,18 +1334,10 @@ out:
 }
 
 
-PyObject *
-wrap_references_iterator(git_reference_iterator *iter) {
-    RefsIterator *py_refs_iter = PyObject_New(RefsIterator , &ReferenceType);
-    if (py_refs_iter)
-        py_refs_iter->iterator = iter;
-
-    return (PyObject *)py_refs_iter;
-}
-
 void
 References_iterator_dealloc(RefsIterator *iter)
 {
+    Py_CLEAR(iter->repo);
     git_reference_iterator_free(iter->iterator);
     Py_TYPE(iter)->tp_free((PyObject *)iter);
 }
@@ -1372,8 +1364,44 @@ Repository_references_iterator_init(Repository *self, PyObject *args)
         return NULL;
     }
 
+    Py_INCREF(self);
+    refs_iter->repo = self;
     refs_iter->iterator = iter;
     return (PyObject*)refs_iter;
+}
+
+/*
+ * Returns the next reference matching references_return_type, or NULL with
+ * no exception set when the iterator is exhausted.
+ */
+static PyObject *
+references_iterator_next(Repository *repo, git_reference_iterator *git_iter,
+                         int references_return_type)
+{
+    git_reference *ref;
+    int err;
+
+    while (0 == (err = git_reference_next(&ref, git_iter))) {
+        switch(references_return_type) {
+            case GIT_REFERENCES_ALL:
+                return wrap_reference(ref, repo);
+            case GIT_REFERENCES_BRANCHES:
+                if (git_reference_is_branch(ref)) {
+                    return wrap_reference(ref, repo);
+                }
+                break;
+            case GIT_REFERENCES_TAGS:
+                if (git_reference_is_tag(ref)) {
+                    return wrap_reference(ref, repo);
+                }
+                break;
+        }
+        git_reference_free(ref);
+    }
+    if (err == GIT_ITEROVER) {
+        return NULL;
+    }
+    return Error_set(err);
 }
 
 PyDoc_STRVAR(Repository_references_iterator_next__doc__,
@@ -1390,36 +1418,25 @@ PyDoc_STRVAR(Repository_references_iterator_next__doc__,
 PyObject *
 Repository_references_iterator_next(Repository *self, PyObject *args)
 {
-    git_reference *ref;
-    git_reference_iterator *git_iter;
-    PyObject *iter;
+    RefsIterator *iter;
+    PyObject *ref;
     int references_return_type = GIT_REFERENCES_ALL;
 
-    if (!PyArg_ParseTuple(args, "O|i", &iter, &references_return_type))
+    if (!PyArg_ParseTuple(args, "O!|i", &RefsIteratorType, &iter,
+                          &references_return_type))
         return NULL;
-    git_iter = ((RefsIterator *) iter)->iterator;
 
-    int err;
-    while (0 == (err = git_reference_next(&ref, git_iter))) {
-        switch(references_return_type) {
-            case GIT_REFERENCES_ALL:
-                return wrap_reference(ref, self);
-            case GIT_REFERENCES_BRANCHES:
-                if (git_reference_is_branch(ref)) {
-                    return wrap_reference(ref, self);
-                }
-                break;
-            case GIT_REFERENCES_TAGS:
-                if (git_reference_is_tag(ref)) {
-                    return wrap_reference(ref, self);
-                }
-                break;
-        }
-    }
-    if (err == GIT_ITEROVER) {
+    ref = references_iterator_next(self, iter->iterator, references_return_type);
+    if (ref == NULL && !PyErr_Occurred())
         Py_RETURN_NONE;
-    }
-    return Error_set(err);
+
+    return ref;
+}
+
+static PyObject *
+RefsIterator_iternext(RefsIterator *self)
+{
+    return references_iterator_next(self->repo, self->iterator, GIT_REFERENCES_ALL);
 }
 
 static PyObject *
@@ -2561,7 +2578,7 @@ PyDoc_STRVAR(RefsIterator__doc__, "References iterator.");
 PyTypeObject RefsIteratorType = {
     PyVarObject_HEAD_INIT(NULL, 0)
     "_pygit2.RefsIterator",                    /* tp_name           */
-    sizeof(Repository),                        /* tp_basicsize      */
+    sizeof(RefsIterator),                      /* tp_basicsize      */
     0,                                         /* tp_itemsize       */
     (destructor)References_iterator_dealloc,   /* tp_dealloc        */
     0,                                         /* tp_print          */
@@ -2585,5 +2602,5 @@ PyTypeObject RefsIteratorType = {
     0,                                         /* tp_richcompare    */
     0,                                         /* tp_weaklistoffset */
     PyObject_SelfIter,                         /* tp_iter           */
-    (iternextfunc)Repository_references_iterator_next, /* tp_iternext */
+    (iternextfunc)RefsIterator_iternext,       /* tp_iternext       */
 };

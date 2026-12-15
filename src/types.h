@@ -117,6 +117,7 @@ typedef struct {
 
 typedef struct {
     PyObject_HEAD
+    Repository *repo;
     git_reference_iterator *iterator;
 } RefsIterator;
 
