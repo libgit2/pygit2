@@ -95,6 +95,7 @@ Note_dealloc(Note *self)
     Py_CLEAR(self->id);
     if (self->note != NULL)
         git_note_free(self->note);
+    free(self->ref);
     PyObject_Del(self);
 }
 
@@ -177,6 +178,7 @@ NoteIter_dealloc(NoteIter *self)
 {
     Py_CLEAR(self->repo);
     git_note_iterator_free(self->iter);
+    free(self->ref);
     PyObject_Del(self);
 }
 
@@ -228,10 +230,17 @@ wrap_note(Repository* repo, git_oid* note_id, git_oid* annotated_id, const char*
 
     Py_INCREF(repo);
     py_note->repo = repo;
-    py_note->ref = ref;
     py_note->annotated_id = git_oid_to_python(annotated_id);
     py_note->id = NULL;
     py_note->note = NULL;
+
+    /* The ref may point into a Python string that does not outlive this
+     * call, and is needed later to read the note lazily, so copy it. */
+    py_note->ref = strdup(ref);
+    if (py_note->ref == NULL) {
+        Py_DECREF(py_note);
+        return PyErr_NoMemory();
+    }
 
     /* If the note has been provided, defer the git_note_read() call */
     if (note_id != NULL) {

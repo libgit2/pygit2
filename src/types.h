@@ -153,7 +153,7 @@ SIMPLE_TYPE(Worktree, git_worktree, worktree)
 typedef struct {
     PyObject_HEAD
     Repository *repo;
-    const char *ref;
+    char *ref;
     PyObject *annotated_id;
     PyObject *id;
     git_note *note;

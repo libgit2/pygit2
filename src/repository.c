@@ -1992,8 +1992,15 @@ Repository_notes(Repository *self, PyObject *args)
 
     Py_INCREF(self);
     iter->repo = self;
-    iter->ref = ref;
     iter->iter = NULL;
+
+    /* ref points into the argument string, which may be freed once we
+     * return, but the notes we yield need it later, so keep a copy. */
+    iter->ref = strdup(ref);
+    if (iter->ref == NULL) {
+        Py_DECREF(iter);
+        return PyErr_NoMemory();
+    }
 
     int err = git_note_iterator_new(&iter->iter, self->repo, iter->ref);
     if (err != GIT_OK) {

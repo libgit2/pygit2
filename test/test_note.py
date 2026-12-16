@@ -81,6 +81,25 @@ def test_iterate_notes(barerepo: Repository) -> None:
         assert annotated_id == note.annotated_id
 
 
+def test_iterate_notes_temporary_ref(barerepo: Repository) -> None:
+    annotated_id = barerepo.revparse_single('HEAD~3').id
+    author = committer = Signature('Foo bar', 'foo@bar.com', 12346, 0)
+    barerepo.create_note(
+        NOTE[1], author, committer, str(annotated_id), 'refs/notes/custom'
+    )
+
+    # Build the ref name at runtime so it is freed as soon as notes()
+    # returns: the iterator and its notes must not keep pointing into it.
+    notes = barerepo.notes(''.join(['refs/notes/', 'custom']))
+    # Reuse the freed memory
+    _spray = [''.join(['x'] * 17) for _ in range(1000)]
+
+    note = next(notes)
+    del notes
+    assert note.annotated_id == annotated_id
+    assert note.message == NOTE[1]
+
+
 def test_iterate_non_existing_ref(barerepo: Repository) -> None:
     with pytest.raises(KeyError):
-        barerepo.notes('refs/notes/bad_ref')  # type: ignore
+        barerepo.notes('refs/notes/bad_ref')
