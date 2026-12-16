@@ -367,6 +367,18 @@ def test_references_iterator_next_bad_iterator(testrepo: Repository) -> None:
         testrepo.references_iterator_next(iter([]))
 
 
+def test_references_iterator_next_other_repository(
+    testrepo: Repository, emptyrepo: Repository
+) -> None:
+    iter = testrepo.references_iterator_init()
+    refs = {}
+    while (ref := emptyrepo.references_iterator_next(iter)) is not None:
+        refs[ref.name] = ref
+
+    refs['refs/heads/master'].set_target(LAST_COMMIT[:12])
+    assert testrepo.head.target == Oid(hex=LAST_COMMIT)
+
+
 def test_references_iterator_next(testrepo: Repository) -> None:
     repo = testrepo
     repo.create_reference(

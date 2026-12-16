@@ -1343,7 +1343,7 @@ References_iterator_dealloc(RefsIterator *iter)
 }
 
 PyDoc_STRVAR(Repository_references_iterator_init__doc__,
-  "references_iterator_init() -> git_reference_iterator\n"
+  "references_iterator_init() -> Iterator[Reference]\n"
   "\n"
   "Creates and returns an iterator for references.");
 
@@ -1405,10 +1405,10 @@ references_iterator_next(Repository *repo, git_reference_iterator *git_iter,
 }
 
 PyDoc_STRVAR(Repository_references_iterator_next__doc__,
-  "references_iterator_next(iter: Iterator[Reference], references_return_type: ReferenceFilter = ReferenceFilter.ALL) -> Reference\n"
+  "references_iterator_next(iter: Iterator[Reference], references_return_type: ReferenceFilter = ReferenceFilter.ALL) -> Reference | None\n"
   "\n"
-  "Returns next reference object for repository. Optionally, can filter \n"
-  "based on value of references_return_type.\n"
+  "Returns the next reference object for repository, or None when the iterator is exhausted.\n"
+  "Optionally, can filter based on value of references_return_type.\n"
   "Acceptable values of references_return_type:\n"
   "ReferenceFilter.ALL -> returns all refs, this is the default\n"
   "ReferenceFilter.BRANCHES -> returns all branches\n"
@@ -1426,7 +1426,7 @@ Repository_references_iterator_next(Repository *self, PyObject *args)
                           &references_return_type))
         return NULL;
 
-    ref = references_iterator_next(self, iter->iterator, references_return_type);
+    ref = references_iterator_next(iter->repo, iter->iterator, references_return_type);
     if (ref == NULL && !PyErr_Occurred())
         Py_RETURN_NONE;
 
