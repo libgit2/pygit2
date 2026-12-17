@@ -144,6 +144,12 @@ class TransferProgress:
 
 
 class Remote:
+    """A configured remote repository.
+
+    Accessed via Repository.remotes. Provides methods to fetch from and
+    push to the remote, and to inspect its refspecs and configuration.
+    """
+
     def __init__(self, repo: BaseRepository, ptr: 'GitRemoteC') -> None:
         """The constructor is for internal use only."""
         self._repo = repo

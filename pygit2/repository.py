@@ -27,6 +27,7 @@ import tarfile
 import warnings
 from collections.abc import Callable, Iterator
 from io import BytesIO
+from os import fspath
 from pathlib import Path
 from string import hexdigits
 from time import time
@@ -1675,7 +1676,7 @@ class BaseRepository(_Repository):
 
         for entry in index:
             content = self[entry.id].read_raw()
-            info = tarfile.TarInfo(prefix + entry.path)
+            info = tarfile.TarInfo(prefix + fspath(entry.path))
             info.size = len(content)
             info.mtime = timestamp
             info.uname = info.gname = 'root'  # just because git does this

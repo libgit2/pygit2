@@ -40,13 +40,24 @@ if TYPE_CHECKING:
 
 
 class References:
+    """Collection of references in a repository.
+
+    Accessed via Repository.references. Supports lookup by full reference
+    name, iteration over reference names, and membership tests.
+    """
+
     def __init__(self, repository: BaseRepository) -> None:
         self._repository = repository
 
     def __getitem__(self, name: str) -> 'Reference':
+        """Return the reference with the given full name.
+
+        Raises KeyError if the reference does not exist.
+        """
         return self._repository.lookup_reference(name)
 
     def get(self, key: str) -> 'Reference' | None:
+        """Return the reference with the given full name, or None if not found."""
         try:
             return self[key]
         except (KeyError, InvalidSpecError):
@@ -56,6 +67,7 @@ class References:
             return None
 
     def __iter__(self) -> Iterator[str]:
+        """Iterate over the full names of all references in the repository."""
         iter = self._repository.references_iterator_init()
         while True:
             ref = self._repository.references_iterator_next(iter)
@@ -99,17 +111,36 @@ class References:
                 return
 
     def create(self, name: str, target: Oid | str, force: bool = False) -> 'Reference':
+        """Create a new reference.
+
+        Parameters:
+
+        name : str
+            The full name of the reference (e.g. 'refs/tags/v1.0').
+
+        target : Oid | str
+            An Oid for a direct reference, or a target reference name for
+            a symbolic reference.
+
+        force : bool
+            If True, overwrite the reference if it already exists. Otherwise
+            (the default) an exception is raised.
+        """
         return self._repository.create_reference(name, target, force)
 
     def delete(self, name: str) -> None:
+        """Delete the reference with the given full name."""
         self[name].delete()
 
     def __contains__(self, name: str) -> bool:
+        """Return True if a reference with the given full name exists."""
         return self.get(name) is not None
 
     @property
     def objects(self) -> list['Reference']:
+        """A list of all Reference objects in the repository."""
         return self._repository.listall_reference_objects()
 
     def compress(self) -> None:
+        """Pack all loose references into the packed-refs file."""
         return self._repository.compress_references()

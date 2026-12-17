@@ -52,6 +52,8 @@ class ApplyLocation(IntEnum):
 
 
 class AttrCheck(IntFlag):
+    """Flags controlling how gitattributes are looked up."""
+
     FILE_THEN_INDEX = C.GIT_ATTR_CHECK_FILE_THEN_INDEX
     INDEX_THEN_FILE = C.GIT_ATTR_CHECK_INDEX_THEN_FILE
     INDEX_ONLY = C.GIT_ATTR_CHECK_INDEX_ONLY
@@ -61,6 +63,8 @@ class AttrCheck(IntFlag):
 
 
 class BlameFlag(IntFlag):
+    """Flags controlling the behavior of Repository.blame()."""
+
     NORMAL = _pygit2.GIT_BLAME_NORMAL
     'Normal blame, the default'
 
@@ -91,6 +95,8 @@ class BlameFlag(IntFlag):
 
 
 class BlobFilter(IntFlag):
+    """Flags controlling filter and attribute handling when streaming blobs."""
+
     CHECK_FOR_BINARY = _pygit2.GIT_BLOB_FILTER_CHECK_FOR_BINARY
     'Do not apply filters to binary files.'
 
@@ -105,6 +111,8 @@ class BlobFilter(IntFlag):
 
 
 class BranchType(IntFlag):
+    """Flags selecting local and/or remote-tracking branches."""
+
     LOCAL = _pygit2.GIT_BRANCH_LOCAL
     REMOTE = _pygit2.GIT_BRANCH_REMOTE
     ALL = _pygit2.GIT_BRANCH_ALL
@@ -144,6 +152,8 @@ class CheckoutNotify(IntFlag):
 
 
 class CheckoutStrategy(IntFlag):
+    """Flags controlling the behavior of checkout operations."""
+
     NONE = _pygit2.GIT_CHECKOUT_NONE
     'Dry run, no actual updates'
 
@@ -676,6 +686,8 @@ class FetchPrune(IntEnum):
 
 
 class FileMode(IntFlag):
+    """File modes for tree and index entries."""
+
     UNREADABLE = _pygit2.GIT_FILEMODE_UNREADABLE
     TREE = _pygit2.GIT_FILEMODE_TREE
     BLOB = _pygit2.GIT_FILEMODE_BLOB
@@ -923,6 +935,8 @@ class MergePreference(IntFlag):
 
 
 class ObjectType(IntEnum):
+    """Type of a Git object."""
+
     ANY = _pygit2.GIT_OBJECT_ANY
     'Object can be any of the following'
 
@@ -1275,6 +1289,8 @@ class StashApplyProgress(IntEnum):
 
 
 class SubmoduleIgnore(IntEnum):
+    """Rules for ignoring changes in a submodule when computing status."""
+
     UNSPECIFIED = _pygit2.GIT_SUBMODULE_IGNORE_UNSPECIFIED
     "use the submodule's configuration"
 
@@ -1292,6 +1308,8 @@ class SubmoduleIgnore(IntEnum):
 
 
 class SubmoduleStatus(IntFlag):
+    """Status flags for a submodule."""
+
     IN_HEAD = _pygit2.GIT_SUBMODULE_STATUS_IN_HEAD
     'superproject head contains submodule'
 

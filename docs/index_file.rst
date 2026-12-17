@@ -40,6 +40,7 @@ The Index type
 
 .. autoclass:: pygit2.Index
    :members:
+   :special-members: __len__, __contains__, __getitem__, __iter__
 
 The IndexEntry type
 ====================

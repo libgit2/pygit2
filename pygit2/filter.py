@@ -121,6 +121,13 @@ class Filter:
 
 
 class FilterList:
+    """An ordered list of filters applied to a file or blob.
+
+    Returned by Repository.load_filter_list(). Supports len(), membership
+    tests by filter name, and applying the filters to a buffer, file, or
+    blob.
+    """
+
     _all_filter_lists: set[weakref.ReferenceType[FilterList]] = set()
 
     _pointer: GitFilterListC
@@ -150,6 +157,7 @@ class FilterList:
         return False
 
     def __contains__(self, name: str) -> bool:
+        """Return True if a filter with the given name is in the list."""
         if not isinstance(name, str):
             raise TypeError('argument must be str')
         c_name = encode_string(name)
@@ -157,6 +165,7 @@ class FilterList:
         return bool(result)
 
     def __len__(self) -> int:
+        """The number of filters in the list."""
         return C.git_filter_list_length(self._pointer)
 
     def apply_to_buffer(self, data: bytes) -> bytes:

@@ -9,7 +9,7 @@ together, ensuring repository consistency.
 Basic Usage
 ===========
 
-Use the :meth:`Repository.transaction` method as a context manager. The
+Use the :meth:`pygit2.Repository.transaction` method as a context manager. The
 transaction commits automatically when the context exits successfully, or
 rolls back if an exception is raised::
 
@@ -87,12 +87,12 @@ The ReferenceTransaction Type
 Usage Notes
 ===========
 
-- Always lock a reference with :meth:`~ReferenceTransaction.lock_ref` before
-  modifying it
+- Always lock a reference with :meth:`~pygit2.ReferenceTransaction.lock_ref`
+  before modifying it
 - Transactions operate on reference names, not Reference objects
 - Symbolic references can be updated with
-  :meth:`~ReferenceTransaction.set_symbolic_target`
-- References can be deleted with :meth:`~ReferenceTransaction.remove`
+  :meth:`~pygit2.ReferenceTransaction.set_symbolic_target`
+- References can be deleted with :meth:`~pygit2.ReferenceTransaction.remove`
 - The signature parameter defaults to the repository's configured identity
 
 Thread Safety

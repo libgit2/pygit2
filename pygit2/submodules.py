@@ -45,6 +45,12 @@ if TYPE_CHECKING:
 
 
 class Submodule:
+    """A submodule in a repository.
+
+    Accessed via Repository.submodules. Provides methods to init, update,
+    open, and inspect the submodule.
+    """
+
     _repo: BaseRepository
     _subm: 'GitSubmoduleC'
 

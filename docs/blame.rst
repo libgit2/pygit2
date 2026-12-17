@@ -11,10 +11,9 @@ Blame
 The Blame type
 ==============
 
-.. automethod:: pygit2.Blame.for_line
-.. method:: Blame.__iter__()
-.. method:: Blame.__len__()
-.. method:: Blame.__getitem__(n)
+.. autoclass:: pygit2.Blame
+   :members: for_line
+   :special-members: __iter__, __len__, __getitem__
 
 
 The BlameHunk type

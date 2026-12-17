@@ -50,6 +50,8 @@ def wrap_signature(csig: 'GitSignatureC') -> None | Signature:
 
 
 class BlameHunk:
+    """A range of lines in a blame result attributed to a single commit."""
+
     _blame: 'Blame'
     _hunk: 'GitHunkC'
 
@@ -83,6 +85,7 @@ class BlameHunk:
 
     @property
     def final_commit_id(self) -> Oid:
+        """The id of the commit that introduced the hunk."""
         return Oid(
             raw=bytes(ffi.buffer(ffi.addressof(self._hunk, 'final_commit_id'))[:])
         )
@@ -99,6 +102,7 @@ class BlameHunk:
 
     @property
     def orig_commit_id(self) -> Oid:
+        """The id of the commit where the hunk originated."""
         return Oid(
             raw=bytes(ffi.buffer(ffi.addressof(self._hunk, 'orig_commit_id'))[:])
         )
@@ -114,6 +118,12 @@ class BlameHunk:
 
 
 class Blame:
+    """Line-by-line blame information for a file.
+
+    Returned by Repository.blame(). Supports len(), indexing, and iteration
+    over BlameHunk objects.
+    """
+
     _repo: Repository
     _blame: 'GitBlameC'
 
@@ -128,9 +138,11 @@ class Blame:
         C.git_blame_free(self._blame)
 
     def __len__(self) -> int:
+        """The number of hunks in the blame."""
         return C.git_blame_get_hunk_count(self._blame)
 
     def __getitem__(self, index: int) -> BlameHunk:
+        """The blame hunk at the given index."""
         chunk = C.git_blame_get_hunk_byindex(self._blame, index)
         if not chunk:
             raise IndexError
@@ -157,4 +169,5 @@ class Blame:
         return BlameHunk._from_c(self, chunk)
 
     def __iter__(self) -> Iterator[BlameHunk]:
+        """Iterate over the blame hunks in order."""
         return GenericIterator(self)

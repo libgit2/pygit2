@@ -59,8 +59,9 @@ The Refspec type
 ===================
 
 Refspecs objects are not constructed directly, but returned by
-:meth:`pygit2.Remote.get_refspec`.  To create a new a refspec on a Remote, use
-:meth:`pygit2.Remote.add_fetch` or :meth:`pygit2.Remote.add_push`.
+:meth:`pygit2.Remote.get_refspec`. To add a new refspec to a remote, use
+:meth:`pygit2.remotes.RemoteCollection.add_fetch` or
+:meth:`pygit2.remotes.RemoteCollection.add_push`.
 
 .. autoclass:: pygit2.refspec.Refspec
    :members:

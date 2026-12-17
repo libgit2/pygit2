@@ -37,6 +37,12 @@ if TYPE_CHECKING:
 
 
 class PackBuilder:
+    """Build a packfile containing a set of objects from a repository.
+
+    Objects are added with add() or add_recur() and written to disk with
+    write(). Usually created via Repository.pack().
+    """
+
     def __init__(self, repo: 'Repository | BaseRepository') -> None:
         cpackbuilder = ffi.new('git_packbuilder **')
         err = C.git_packbuilder_new(cpackbuilder, repo._repo)
@@ -54,6 +60,7 @@ class PackBuilder:
         C.git_packbuilder_free(self._packbuilder)
 
     def __len__(self) -> int:
+        """The number of objects queued in the packbuilder."""
         return C.git_packbuilder_object_count(self._packbuilder)
 
     @staticmethod
@@ -63,19 +70,55 @@ class PackBuilder:
         return git_oid
 
     def add(self, oid: 'Oid') -> None:
+        """Add a single object to the packbuilder.
+
+        Parameters:
+
+        oid : Oid
+            The id of the object to add.
+        """
         git_oid = self.__convert_object_to_oid(oid)
         err = C.git_packbuilder_insert(self._packbuilder, git_oid, ffi.NULL)
         check_error(err)
 
     def add_recur(self, oid: 'Oid') -> None:
+        """Add an object and all objects it references to the packbuilder.
+
+        For a commit this includes its tree, all referenced blobs and
+        subtrees, and its parent commits.
+
+        Parameters:
+
+        oid : Oid
+            The id of the root object to add.
+        """
         git_oid = self.__convert_object_to_oid(oid)
         err = C.git_packbuilder_insert_recur(self._packbuilder, git_oid, ffi.NULL)
         check_error(err)
 
     def set_threads(self, n_threads: int) -> int:
+        """Set the number of threads to use when writing the packfile.
+
+        Returns: the number of threads that will be used (1 if libgit2 was
+        built without thread support).
+
+        Parameters:
+
+        n_threads : int
+            The number of threads to use. Pass 0 to autodetect the number
+            of CPUs.
+        """
         return C.git_packbuilder_set_threads(self._packbuilder, n_threads)
 
     def write(self, path: str | bytes | PathLike[str] | None = None) -> None:
+        """Write the queued objects to a packfile and index.
+
+        Parameters:
+
+        path : str | bytes | PathLike[str] | None
+            Directory where the .pack and .idx files will be written. If
+            None, writes to the repository's objects/pack directory.
+        """
         path_bytes = ffi.NULL if path is None else encode_fs_path(path)
         err = C.git_packbuilder_write(
             self._packbuilder, path_bytes, 0, ffi.NULL, ffi.NULL
@@ -84,4 +127,5 @@ class PackBuilder:
 
     @property
     def written_objects_count(self) -> int:
+        """The number of objects written by the last call to write()."""
         return C.git_packbuilder_written(self._packbuilder)

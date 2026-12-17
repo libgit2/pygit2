@@ -1977,7 +1977,24 @@ Repository__pointer__get__(Repository *self)
     return PyBytes_FromStringAndSize((char *) &self->repo, sizeof(git_repository *));
 }
 
-PyDoc_STRVAR(Repository_notes__doc__, "");
+PyDoc_STRVAR(Repository_notes__doc__,
+  "notes(ref: str = \"refs/notes/commits\") -> Iterator[Note]\n"
+  "\n"
+  "Return an iterator over the notes in the given reference.\n"
+  "\n"
+  "Returns: Iterator[Note]\n"
+  "\n"
+  "Parameters:\n"
+  "\n"
+  "ref\n"
+  "    The notes reference to iterate over. Defaults to\n"
+  "    'refs/notes/commits'. Raises NotFoundError if the reference does\n"
+  "    not exist.\n"
+  "\n"
+  "Examples::\n"
+  "\n"
+  "    for note in repo.notes():\n"
+  "        print(note.annotated_id, note.message)");
 
 PyObject *
 Repository_notes(Repository *self, PyObject *args)

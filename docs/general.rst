@@ -139,34 +139,34 @@ noted, from a Python built-in exception for backward compatibility.
      - libgit2 code / class
      - Built-in base
 
-   * - :py:exc:`AlreadyExistsError`
+   * - :py:exc:`pygit2.AlreadyExistsError`
      - ``GIT_EEXISTS``
      - ``ValueError``
 
-   * - :py:exc:`InvalidSpecError`
+   * - :py:exc:`pygit2.InvalidSpecError`
      - ``GIT_EINVALIDSPEC``
      - ``ValueError``
 
-   * - :py:exc:`InvalidError`
+   * - :py:exc:`pygit2.InvalidError`
      - ``GIT_EINVALID``, ``GIT_ERROR_INVALID``
      - ``ValueError``
 
-   * - :py:exc:`NotFoundError`
+   * - :py:exc:`pygit2.NotFoundError`
      - ``GIT_ENOTFOUND``
      - ``KeyError``
 
-   * - :py:exc:`AmbiguousError`
+   * - :py:exc:`pygit2.AmbiguousError`
      - ``GIT_EAMBIGUOUS``
      - ``ValueError``
 
-   * - :py:exc:`AuthError`
+   * - :py:exc:`pygit2.AuthError`
      - ``GIT_EAUTH``
      -
 
-   * - :py:exc:`CertificateError`
+   * - :py:exc:`pygit2.CertificateError`
      - ``GIT_ECERTIFICATE``
      -
 
-   * - :py:exc:`GitError`
+   * - :py:exc:`pygit2.GitError`
      - generic / other errors
      -

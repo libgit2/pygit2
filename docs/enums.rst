@@ -5,6 +5,8 @@ Enums
 pygit2 exposes libgit2 constants as Python enums in the :mod:`pygit2.enums`
 module. They are preferred over the top-level ``GIT_*`` integer constants.
 
+.. py:module:: pygit2.enums
+
 .. contents:: Contents
    :local:
 

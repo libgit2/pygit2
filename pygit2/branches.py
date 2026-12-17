@@ -37,8 +37,19 @@ if TYPE_CHECKING:
 
 
 class Branches:
+    """Collection of branches in a repository.
+
+    Accessed via Repository.branches. Supports lookup by name, iteration
+    over branch names, and membership tests. The local and remote
+    attributes restrict the collection to local or remote-tracking
+    branches.
+    """
+
     local: 'Branches'
+    """The collection restricted to local branches (when flag is BranchType.ALL)."""
+
     remote: 'Branches'
+    """The collection restricted to remote-tracking branches (when flag is BranchType.ALL)."""
 
     def __init__(
         self,
@@ -60,6 +71,10 @@ class Branches:
             self.remote = Branches(repository, flag=BranchType.REMOTE, commit=commit)
 
     def __getitem__(self, name: str) -> Branch:
+        """Return the branch with the given name.
+
+        Raises KeyError if the branch does not exist.
+        """
         branch = None
         if self._flag & BranchType.LOCAL:
             branch = self._repository.lookup_branch(name, BranchType.LOCAL)
@@ -73,6 +88,7 @@ class Branches:
         return branch
 
     def get(self, key: str) -> Branch | None:
+        """Return the branch with the given name, or None if not found."""
         try:
             return self[key]
         except (KeyError, InvalidSpecError):
@@ -81,14 +97,30 @@ class Branches:
             return None
 
     def __iter__(self) -> Iterator[str]:
+        """Iterate over the names of the branches in the collection."""
         for branch_name in self._repository.listall_branches(self._flag):
             if self._commit is None or self.get(branch_name) is not None:
                 yield branch_name
 
     def create(self, name: str, commit: Commit, force: bool = False) -> Branch:
+        """Create a new branch pointing to the given commit.
+
+        Parameters:
+
+        name : str
+            The name of the branch to create.
+
+        commit : Commit
+            The commit the branch will point to.
+
+        force : bool
+            If True, overwrite the branch if it already exists. Otherwise
+            (the default) an exception is raised.
+        """
         return self._repository.create_branch(name, commit, force)
 
     def delete(self, name: str) -> None:
+        """Delete the branch with the given name."""
         self[name].delete()
 
     def _valid(self, branch: Branch) -> bool:
@@ -104,8 +136,16 @@ class Branches:
         )
 
     def with_commit(self, commit: Commit | Oid | str | None) -> 'Branches':
+        """Return a collection filtered to branches at or descending from a commit.
+
+        Parameters:
+
+        commit : Commit | Oid | str | None
+            The commit to filter by, or None for no filtering.
+        """
         assert self._commit is None
         return Branches(self._repository, self._flag, commit)
 
     def __contains__(self, name: str) -> bool:
+        """Return True if a branch with the given name exists."""
         return self.get(name) is not None

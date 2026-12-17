@@ -29,6 +29,7 @@ The FilterList type
 
 .. autoclass:: pygit2.filter.FilterList
    :members:
+   :special-members: __len__, __contains__
 
 Example
 =======

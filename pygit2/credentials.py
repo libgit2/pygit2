@@ -134,11 +134,42 @@ class Keypair:
 
 
 class KeypairFromAgent(Keypair):
+    """SSH key pair credentials read from a running ssh-agent.
+
+    Suitable for passing to a remote's credentials callback.
+
+    Parameters:
+
+    username : str
+        The username being used to authenticate with the remote server.
+    """
+
     def __init__(self, username: str):
         super().__init__(username, None, None, None)
 
 
 class KeypairFromMemory(Keypair):
+    """SSH key pair credentials read from memory instead of files.
+
+    Suitable for passing to a remote's credentials callback. Availability
+    depends on the crypto backend used by libgit2.
+
+    Parameters:
+
+    username : str
+        The username being used to authenticate with the remote server.
+
+    pubkey : str | Path | None
+        The public key data (PEM), or None.
+
+    privkey : str | Path | None
+        The private key data (PEM).
+
+    passphrase : str | None
+        The passphrase used to decrypt the private key, or None if no
+        passphrase is required.
+    """
+
     @property
     def credential_type(self) -> CredentialType:
         return CredentialType.SSH_MEMORY
