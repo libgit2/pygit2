@@ -23,6 +23,8 @@
 # the Free Software Foundation, 51 Franklin Street, Fifth Floor,
 # Boston, MA 02110-1301, USA.
 
+import gc
+
 import pytest
 
 import pygit2
@@ -311,3 +313,15 @@ def test_patch_multi_blob(testrepo: Repository) -> None:
     assert patch_text == patch.text
     assert patch_text2 == patch2.text
     assert patch.text == patch2.text
+
+
+def test_patch_delete_repo(testrepo: Repository) -> None:
+    repo = pygit2.Repository(testrepo.path)
+    patch = repo.diff('HEAD~1', 'HEAD')[0]
+    assert isinstance(patch, pygit2.Patch)
+    before = patch.text
+    # test that patch is usable after repo was collected
+    del repo
+    gc.collect()
+    after = patch.text
+    assert before == after

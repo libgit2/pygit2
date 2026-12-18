@@ -95,7 +95,7 @@ Blob_diff(Blob *self, PyObject *args, PyObject *kwds)
     if (err < 0)
         return Error_set(err);
 
-    return wrap_patch(patch, (PyObject*)self, (PyObject*)other);
+    return wrap_patch(patch, (PyObject*)self, (PyObject*)other, NULL);
 }
 
 
@@ -149,7 +149,7 @@ Blob_diff_to_buffer(Blob *self, PyObject *args, PyObject *kwds)
     if (err < 0)
         return Error_set(err);
 
-    return wrap_patch(patch, (PyObject*)self, py_buffer);
+    return wrap_patch(patch, (PyObject*)self, py_buffer, NULL);
 }
 
 

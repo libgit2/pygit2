@@ -583,12 +583,12 @@ PyTypeObject DiffLineType = {
 };
 
 PyObject *
-diff_get_patch_byindex(git_diff *diff, size_t idx)
+diff_get_patch_byindex(Diff *diff, size_t idx)
 {
     git_patch *patch = NULL;
     int err;
 
-    err = git_patch_from_diff(&patch, diff, idx);
+    err = git_patch_from_diff(&patch, diff->diff, idx);
     if (err < 0)
         return Error_set(err);
 
@@ -597,14 +597,14 @@ diff_get_patch_byindex(git_diff *diff, size_t idx)
     if (patch == NULL)
         Py_RETURN_NONE;
 
-    return (PyObject*) wrap_patch(patch, NULL, NULL);
+    return (PyObject*) wrap_patch(patch, NULL, NULL, diff->repo);
 }
 
 PyObject *
 DiffIter_iternext(DiffIter *self)
 {
     if (self->i < self->n)
-        return diff_get_patch_byindex(self->diff->diff, self->i++);
+        return diff_get_patch_byindex(self->diff, self->i++);
 
     PyErr_SetNone(PyExc_StopIteration);
     return NULL;
@@ -1145,7 +1145,7 @@ Diff_getitem(Diff *self, PyObject *value)
         return NULL; /* FIXME Raise error */
 
     i = PyLong_AsSize_t(value);
-    return diff_get_patch_byindex(self->diff, i);
+    return diff_get_patch_byindex(self, i);
 }
 
 PyDoc_STRVAR(Diff_stats__doc__, "Accumulate diff statistics for all patches.");
