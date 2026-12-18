@@ -41,7 +41,7 @@ PyTypeObject PatchType;
 
 
 PyObject *
-wrap_patch(git_patch *patch, PyObject *oldobj, PyObject *newobj)
+wrap_patch(git_patch *patch, PyObject *oldobj, PyObject *newobj, Repository *repo)
 {
     Patch *py_patch;
 
@@ -56,6 +56,9 @@ wrap_patch(git_patch *patch, PyObject *oldobj, PyObject *newobj)
 
         Py_XINCREF(newobj);
         py_patch->newobj = newobj;
+
+        Py_XINCREF(repo);
+        py_patch->repo = repo;
     }
 
     return (PyObject*) py_patch;
@@ -67,6 +70,7 @@ Patch_dealloc(Patch *self)
     Py_CLEAR(self->oldobj);
     Py_CLEAR(self->newobj);
     git_patch_free(self->patch);
+    Py_CLEAR(self->repo);
     PyObject_Del(self);
 }
 
@@ -167,7 +171,7 @@ Patch_create_from(PyObject *self, PyObject *args, PyObject *kwds)
   if (err < 0)
     return Error_set(err);
 
-  return wrap_patch(patch, oldobj, newobj);
+  return wrap_patch(patch, oldobj, newobj, NULL);
 }
 
 PyDoc_STRVAR(Patch_data__doc__, "The raw bytes of the patch's contents.");
