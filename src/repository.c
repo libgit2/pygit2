@@ -1966,7 +1966,7 @@ Repository_refdb__get__(Repository *self)
     if (err < 0)
         return Error_set(err);
 
-    return wrap_refdb(refdb);
+    return wrap_refdb(refdb, self);
 }
 
 PyDoc_STRVAR(Repository__pointer__doc__, "Get the repo's pointer. For internal use only.");

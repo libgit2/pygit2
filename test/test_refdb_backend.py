@@ -25,6 +25,7 @@
 
 """Tests for Refdb objects."""
 
+import gc
 import subprocess
 import sys
 from collections.abc import Generator, Iterator
@@ -229,6 +230,16 @@ def test_iterator_callback_no_leak(testrepo: Repository) -> None:
     # inflates the refcount on some Python versions (e.g. 3.11).
     new_refcount = sys.getrefcount(backend.cache[0])
     assert new_refcount == refcount
+
+
+def test_refdb_after_delete_repo(testrepo: Repository) -> None:
+    repo = Repository(testrepo.path)
+    refdb = pygit2.Refdb.open(repo)
+    refdb.compress()
+    # test that Refdb still works after the repo was deallocated
+    del repo
+    gc.collect()
+    refdb.compress()
 
 
 def test_write(repo: Repository) -> None:

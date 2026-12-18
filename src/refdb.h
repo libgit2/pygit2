@@ -33,6 +33,6 @@
 #include <git2.h>
 #include "types.h"
 
-PyObject *wrap_refdb(git_refdb *c_refdb);
+PyObject *wrap_refdb(git_refdb *c_refdb, Repository *repo);
 
 #endif
