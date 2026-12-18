@@ -41,6 +41,7 @@ void
 Refdb_dealloc(Refdb *self)
 {
     git_refdb_free(self->refdb);
+    Py_CLEAR(self->repo);
 
     Py_TYPE(self)->tp_free((PyObject *) self);
 }
@@ -96,7 +97,7 @@ Refdb_new(PyObject *self, Repository *repo)
         return NULL;
     }
 
-    return wrap_refdb(refdb);
+    return wrap_refdb(refdb, repo);
 }
 
 PyDoc_STRVAR(Refdb_open__doc__,
@@ -122,7 +123,7 @@ Refdb_open(PyObject *self, Repository *repo)
         return NULL;
     }
 
-    return wrap_refdb(refdb);
+    return wrap_refdb(refdb, repo);
 }
 
 static PyMethodDef Refdb_methods[] = {
@@ -177,12 +178,14 @@ PyTypeObject RefdbType = {
 };
 
 PyObject *
-wrap_refdb(git_refdb *c_refdb)
+wrap_refdb(git_refdb *c_refdb, Repository *repo)
 {
     Refdb *py_refdb = PyObject_New(Refdb, &RefdbType);
 
-    if (py_refdb)
+    if (py_refdb) {
         py_refdb->refdb = c_refdb;
-
+        Py_INCREF(repo);
+        py_refdb->repo = repo;
+    }
     return (PyObject *)py_refdb;
 }

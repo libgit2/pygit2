@@ -104,6 +104,7 @@ typedef struct {
 typedef struct {
     PyObject_HEAD
     git_refdb *refdb;
+    Repository *repo;
 } Refdb;
 
 typedef struct {
