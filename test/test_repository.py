@@ -24,6 +24,7 @@
 # Boston, MA 02110-1301, USA.
 
 import shutil
+import sys
 import tempfile
 from pathlib import Path
 from typing import Optional
@@ -711,6 +712,19 @@ def test_discover_repo_not_found() -> None:
     tempdir = tempfile.tempdir
     assert tempdir is not None
     assert discover_repository(tempdir) is None
+
+
+@utils.requires_refcount
+def test_discover_repo_not_found_none_refcount() -> None:
+    # None is immortal from Python 3.12, so this only catches a missing
+    # incref on 3.11
+    tempdir = tempfile.tempdir
+    assert tempdir is not None
+    before = sys.getrefcount(None)
+    for _ in range(100):
+        discover_repository(tempdir)
+    after = sys.getrefcount(None)
+    assert after >= before
 
 
 def test_repository_init(barerepo_path: tuple[Repository, Path]) -> None:
