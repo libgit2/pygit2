@@ -189,6 +189,40 @@ def test_amend_commit_metadata(barerepo: Repository) -> None:
     assert commit.tree == amended_commit.tree  # we didn't touch the tree
 
 
+@pytest.mark.parametrize('encoding', [None, 'iso-8859-1'])
+def test_amend_commit_inherit_encoding(
+    barerepo: Repository, encoding: str | None
+) -> None:
+    repo = barerepo
+    original_commit = repo[COMMIT_SHA_TO_AMEND]
+    assert isinstance(original_commit, Commit)
+    if encoding is not None:
+        oid = repo.create_commit(
+            None,
+            original_commit.author,
+            original_commit.committer,
+            'Original message',
+            original_commit.tree_id,
+            original_commit.parent_ids,
+            encoding,
+        )
+        original_commit = repo[oid]
+        assert isinstance(original_commit, Commit)
+    assert original_commit.message_encoding == encoding
+
+    message = 'Amended commit message: café.\n'
+    amended_oid = repo.amend_commit(
+        original_commit, None, message=message, encoding=None
+    )
+    amended = repo[amended_oid]
+    assert isinstance(amended, Commit)
+    assert amended.message_encoding == encoding
+    assert amended.message == message
+    assert amended.raw_message == message.encode(encoding or 'utf-8')
+    assert amended.tree_id == original_commit.tree_id
+    assert amended.parent_ids == original_commit.parent_ids
+
+
 def test_amend_commit_tree(barerepo: Repository) -> None:
     repo = barerepo
     commit = repo[COMMIT_SHA_TO_AMEND]

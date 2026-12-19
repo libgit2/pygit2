@@ -1885,7 +1885,7 @@ class BaseRepository(_Repository):
         committer: Signature | None = None,
         message: str | None = None,
         tree: Tree | Oid | str | None = None,
-        encoding: str = 'UTF-8',
+        encoding: str | None = 'UTF-8',
     ) -> Oid:
         """
         Amend an existing commit by replacing only explicitly passed values,
@@ -1895,9 +1895,9 @@ class BaseRepository(_Repository):
         except that any explicitly passed values will be updated. The new
         commit has the same parents as the old commit.
 
-        You may omit the `author`, `committer`, `message`, `tree`, and
-        `encoding` parameters, in which case this will use the values
-        from the original `commit`.
+        You may omit the `author`, `committer`, `message`, and `tree`
+        parameters, in which case this will use the values from the
+        original `commit`.
 
         Parameters:
 
@@ -1927,8 +1927,10 @@ class BaseRepository(_Repository):
         tree : Tree, Oid, or str
             If not None, replace the old commit's tree with this one.
 
-        encoding : str
-            Optional encoding for `message`.
+        encoding : str or None
+            Encoding for a replacement `message` (defaults to UTF-8).
+            Pass `None` to inherit the original commit's message encoding,
+            using UTF-8 when the original commit has no encoding header.
         """
 
         # Initialize parameters to pass on to C function git_commit_amend.
@@ -1976,8 +1978,12 @@ class BaseRepository(_Repository):
 
         # Get message and encoding as C strings.
         if message is not None:
-            message_cstr = ffi.new('char[]', encode_string(message, encoding))
-            encoding_cstr = ffi.new('char[]', encode_string(encoding))
+            if encoding is None:
+                message_encoding = commit_commit.message_encoding or 'UTF-8'
+            else:
+                message_encoding = encoding
+                encoding_cstr = ffi.new('char[]', encode_string(encoding))
+            message_cstr = ffi.new('char[]', encode_string(message, message_encoding))
 
         # Get tree as pointer to git_tree.
         if tree is not None:
