@@ -25,7 +25,11 @@
 
 """Tests for Mailmap."""
 
-from pygit2 import Mailmap
+import sys
+
+from pygit2 import Mailmap, Repository
+
+from . import utils
 
 TEST_MAILMAP = """\
 # Simple Comment line
@@ -85,6 +89,21 @@ def test_parsed() -> None:
 
     for real_name, real_email, name, email in TEST_RESOLVE:
         assert mailmap.resolve(name, email) == (real_name, real_email)
+
+
+@utils.requires_refcount
+def test_resolve_commit_signature(testrepo: Repository) -> None:
+    commit = testrepo.head.peel()
+    author = commit.author
+    mailmap = Mailmap()
+    mailmap.add_entry('Real Name', 'real@example.com', author.name, author.email)
+
+    refcount = sys.getrefcount(commit)
+    resolved = mailmap.resolve_signature(author)
+    assert (resolved.name, resolved.email) == ('Real Name', 'real@example.com')
+    assert (resolved.time, resolved.offset) == (author.time, author.offset)
+    # The resolved signature is a new copy, owned by the result, not by the commit
+    assert sys.getrefcount(commit) == refcount
 
 
 # TODO: Add a testcase which uses .mailmap in a repo
