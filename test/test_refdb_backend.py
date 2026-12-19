@@ -28,6 +28,7 @@
 import gc
 import subprocess
 import sys
+import weakref
 from collections.abc import Generator, Iterator
 from pathlib import Path
 
@@ -232,14 +233,29 @@ def test_iterator_callback_no_leak(testrepo: Repository) -> None:
     assert new_refcount == refcount
 
 
-def test_refdb_after_delete_repo(testrepo: Repository) -> None:
+@pytest.mark.parametrize('kind', ['open', 'new', 'repo.refdb'])
+def test_refdb_after_delete_repo(testrepo: Repository, kind: str) -> None:
     repo = Repository(testrepo.path)
-    refdb = pygit2.Refdb.open(repo)
+    repo_ref = weakref.ref(repo)
+    if kind == 'open':
+        refdb = pygit2.Refdb.open(repo)
+    elif kind == 'new':
+        refdb = pygit2.Refdb.new(repo)
+        refdb.set_backend(pygit2.RefdbFsBackend(repo))
+    else:
+        refdb = repo.refdb
+
     refdb.compress()
-    # test that Refdb still works after the repo was deallocated
     del repo
     gc.collect()
+
+    # Refdb keeps the repository alive after our reference is dropped.
+    assert repo_ref() is not None
     refdb.compress()
+
+    del refdb
+    gc.collect()
+    assert repo_ref() is None
 
 
 def test_write(repo: Repository) -> None:

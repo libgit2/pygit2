@@ -173,7 +173,7 @@ typedef struct {
     git_patch *patch;
     PyObject *oldobj; /* Either a Blob or a bytes object */
     PyObject *newobj; /* Either a Blob or a bytes object */
-    Repository *repo; /* Required when the patch was generated from a repo */
+    Repository *repo; /* Keeps repo alive for patches from a Diff, else NULL */
 } Patch;
 
 /* git_diff */

@@ -32,6 +32,7 @@
 #include "error.h"
 #include "object.h"
 #include "oid.h"
+#include "patch.h"
 #include "types.h"
 #include "utils.h"
 

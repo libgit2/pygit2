@@ -24,6 +24,7 @@
 # Boston, MA 02110-1301, USA.
 
 import gc
+import weakref
 
 import pytest
 
@@ -315,13 +316,24 @@ def test_patch_multi_blob(testrepo: Repository) -> None:
     assert patch.text == patch2.text
 
 
-def test_patch_delete_repo(testrepo: Repository) -> None:
+@pytest.mark.parametrize('kind', ['index', 'iter'])
+def test_patch_delete_repo(testrepo: Repository, kind: str) -> None:
     repo = pygit2.Repository(testrepo.path)
-    patch = repo.diff('HEAD~1', 'HEAD')[0]
+    repo_ref = weakref.ref(repo)
+    diff = repo.diff('HEAD~1', 'HEAD')
+    if kind == 'index':
+        patch = diff[0]
+    else:
+        patch = next(iter(diff))
     assert isinstance(patch, pygit2.Patch)
     before = patch.text
-    # test that patch is usable after repo was collected
-    del repo
+    del diff, repo
     gc.collect()
-    after = patch.text
-    assert before == after
+
+    # Patch keeps the repository alive after our reference is dropped.
+    assert repo_ref() is not None
+    assert patch.text == before
+
+    del patch
+    gc.collect()
+    assert repo_ref() is None

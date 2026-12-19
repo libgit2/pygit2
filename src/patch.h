@@ -31,6 +31,7 @@
 #define PY_SSIZE_T_CLEAN
 #include <Python.h>
 #include <git2.h>
+#include "types.h"
 
 PyObject* wrap_patch(git_patch *patch, PyObject *oldobj, PyObject *newobj, Repository *repo);
 
