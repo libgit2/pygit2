@@ -292,6 +292,26 @@ def test_merge_base(testrepo: Repository) -> None:
     assert testrepo.merge_base(indep, commit) is None
 
 
+def test_merge_bases(testrepo: Repository) -> None:
+    # Criss-cross history: both merges have base1 and base2 as merge bases
+    sig = pygit2.Signature('me', 'me@example.com')
+    head = testrepo.head.target
+    tree = testrepo[head].peel(pygit2.Tree).id
+    base1 = testrepo.create_commit(None, sig, sig, 'base1', tree, [head])
+    base2 = testrepo.create_commit(None, sig, sig, 'base2', tree, [head])
+    merge1 = testrepo.create_commit(None, sig, sig, 'merge1', tree, [base1, base2])
+    merge2 = testrepo.create_commit(None, sig, sig, 'merge2', tree, [base2, base1])
+
+    bases = testrepo.merge_bases(merge1, merge2)
+    assert sorted(bases) == sorted([base1, base2])
+    assert testrepo.merge_base(merge1, merge2) in bases
+
+    assert testrepo.merge_bases(base1, merge1) == [base1]
+
+    indep = testrepo.create_commit(None, sig, sig, 'a new root commit', tree, [])
+    assert testrepo.merge_bases(indep, head) == []
+
+
 def test_descendent_of(testrepo: Repository) -> None:
     assert not testrepo.descendant_of(
         '5ebeeebb320790caf276b9fc8b24546d63316533',

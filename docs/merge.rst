@@ -5,6 +5,7 @@ Merge & Cherrypick
 .. contents::
 
 .. automethod:: pygit2.Repository.merge_base
+.. automethod:: pygit2.Repository.merge_bases
 .. automethod:: pygit2.Repository.merge
 .. automethod:: pygit2.Repository.merge_analysis
 

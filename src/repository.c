@@ -585,6 +585,62 @@ Repository_merge_base(Repository *self, PyObject *args)
     return git_oid_to_python(&oid);
 }
 
+PyDoc_STRVAR(Repository_merge_bases__doc__,
+  "merge_bases(oid1: Oid, oid2: Oid) -> list[Oid]\n"
+  "\n"
+  "Find all the merge bases between two commits, like `git merge-base --all`.\n"
+  "Returns an empty list if there is no merge base between the commits");
+
+PyObject *
+Repository_merge_bases(Repository *self, PyObject *args)
+{
+    PyObject *value1;
+    PyObject *value2;
+    PyObject *py_result;
+    PyObject *py_oid;
+    git_oidarray oids;
+    git_oid oid1;
+    git_oid oid2;
+    size_t i;
+    int err;
+
+    if (!PyArg_ParseTuple(args, "OO", &value1, &value2))
+        return NULL;
+
+    err = py_oid_to_git_oid_expand(self->repo, value1, &oid1);
+    if (err < 0)
+        return NULL;
+
+    err = py_oid_to_git_oid_expand(self->repo, value2, &oid2);
+    if (err < 0)
+        return NULL;
+
+    err = git_merge_bases(&oids, self->repo, &oid1, &oid2);
+
+    if (err == GIT_ENOTFOUND)
+        return PyList_New(0);
+
+    if (err < 0)
+        return Error_set(err);
+
+    py_result = PyList_New(oids.count);
+    if (py_result == NULL)
+        goto out;
+
+    for (i = 0; i < oids.count; i++) {
+        py_oid = git_oid_to_python(&oids.ids[i]);
+        if (py_oid == NULL) {
+            Py_CLEAR(py_result);
+            goto out;
+        }
+        PyList_SET_ITEM(py_result, i, py_oid);
+    }
+
+out:
+    git_oidarray_dispose(&oids);
+    return py_result;
+}
+
 typedef int (*git_merge_base_xxx_t)(git_oid *out, git_repository *repo, size_t length, const git_oid input_array[]);
 
 static PyObject *
@@ -2488,6 +2544,7 @@ static PyMethodDef Repository_methods[] = {
     METHOD(Repository, walk, METH_VARARGS),
     METHOD(Repository, descendant_of, METH_VARARGS),
     METHOD(Repository, merge_base, METH_VARARGS),
+    METHOD(Repository, merge_bases, METH_VARARGS),
     METHOD(Repository, merge_base_many, METH_VARARGS),
     METHOD(Repository, merge_base_octopus, METH_VARARGS),
     METHOD(Repository, merge_analysis, METH_VARARGS),
