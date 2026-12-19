@@ -2,7 +2,23 @@
 
 - Wheels: Update to libgit2 1.9.8 and OpenSSL 3.5.10
 
+- Allow `encoding=None` in `Repository.amend_commit()` to inherit the
+  original encoding
+  [#1526](https://github.com/libgit2/pygit2/pull/1526)
+
 - Fix `BlobIO` deadlock on free-threaded Python and in `BlobIO.close()`
+
+- Fix a memory leak in `Mailmap.resolve_signature()`
+  [#1527](https://github.com/libgit2/pygit2/pull/1527)
+
+- Fix use-after-free in patches from `Diff` after the repository is freed
+  [#1525](https://github.com/libgit2/pygit2/pull/1525)
+
+- Fix use-after-free in `Refdb` after the repository is freed
+  [#1524](https://github.com/libgit2/pygit2/pull/1524)
+
+- Fix use-after-free in `Repository.notes()` with runtime-built ref names
+  [#1523](https://github.com/libgit2/pygit2/pull/1523)
 
 - Fix crashes and a reference leak in the references iterator
   [#1522](https://github.com/libgit2/pygit2/pull/1522)
@@ -13,15 +29,15 @@
 - Fix use-after-free in patches created from byte buffers
   [#1519](https://github.com/libgit2/pygit2/pull/1519)
 
-- Fix custom refdb backends crashing when called without the GIL
-  [#1515](https://github.com/libgit2/pygit2/pull/1515)
-
 - Fix custom refdb backend callbacks calling `rename` instead of
   `delete`/`compress`, plus related crashes and leaks
   [#1517](https://github.com/libgit2/pygit2/pull/1517)
 
 - Fix a reference leak when converting paths to C strings
   [#1516](https://github.com/libgit2/pygit2/pull/1516)
+
+- Fix custom refdb backends crashing when called without the GIL
+  [#1515](https://github.com/libgit2/pygit2/pull/1515)
 
 - Fix `AttributeError` ignored in `Index.__del__` when opening the index fails
   [#1514](https://github.com/libgit2/pygit2/pull/1514)
@@ -35,7 +51,7 @@
 - Fix building with setuptools 84.2.x outside PyPy/Windows
   [#1509](https://github.com/libgit2/pygit2/issues/1509)
 
-- Documentation: iteration and lookup on `SubmoduleCollection`
+- Documentation improvements, including
   [#1512](https://github.com/libgit2/pygit2/pull/1512)
 
 
