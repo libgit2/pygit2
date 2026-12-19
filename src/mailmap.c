@@ -177,7 +177,8 @@ Mailmap_resolve_signature(Mailmap *self, PyObject *args)
     if (error < 0)
         return Error_set(error);
 
-    return build_signature(sig->obj, resolved, sig->encoding);
+    /* resolved is a new copy, so the result owns it instead of sig->obj */
+    return build_signature(NULL, resolved, sig->encoding);
 }
 
 static void
