@@ -133,6 +133,7 @@ discover_repository(PyObject *self, PyObject *args)
         git_buf_dispose(&repo_path);
         result = py_repo_path;
     } else if (err == GIT_ENOTFOUND) {
+        Py_INCREF(Py_None);
         result = Py_None;
     } else {
         result = Error_set_str(err, path);
