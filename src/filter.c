@@ -452,6 +452,7 @@ int pygit2_filter_check(
     {
         if (attr_values[i] == NULL)
         {
+            Py_INCREF(Py_None);
             if (PyList_SetItem(py_attrs, i, Py_None) < 0)
             {
                 PyErr_Clear();
