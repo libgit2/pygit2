@@ -233,6 +233,7 @@ def test_iterator_callback_no_leak(testrepo: Repository) -> None:
     assert new_refcount == refcount
 
 
+@utils.requires_refcount
 @pytest.mark.parametrize('kind', ['open', 'new', 'repo.refdb'])
 def test_refdb_after_delete_repo(testrepo: Repository, kind: str) -> None:
     repo = Repository(testrepo.path)

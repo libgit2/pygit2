@@ -31,6 +31,8 @@ import pytest
 import pygit2
 from pygit2 import Blob, Repository
 
+from . import utils
+
 BLOB_OLD_SHA = 'a520c24d85fbfc815d385957eed41406ca5a860b'
 BLOB_NEW_SHA = '3b18e512dba79e4c8300dd08aeb37f8e728b8dad'
 BLOB_OLD_CONTENT = b"""hello world
@@ -316,6 +318,7 @@ def test_patch_multi_blob(testrepo: Repository) -> None:
     assert patch.text == patch2.text
 
 
+@utils.requires_refcount
 @pytest.mark.parametrize('kind', ['index', 'iter'])
 def test_patch_delete_repo(testrepo: Repository, kind: str) -> None:
     repo = pygit2.Repository(testrepo.path)
