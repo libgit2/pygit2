@@ -23,7 +23,7 @@ copyright = '2010-2026 The pygit2 contributors'
 # author = ''
 
 # The full version, including alpha/beta/rc tags
-release = '1.21.0'
+release = '1.21.1'
 
 
 # -- General configuration ---------------------------------------------------

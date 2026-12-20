@@ -1,12 +1,13 @@
-# 1.21.1 (UNRELEASED)
-
-- Wheels: Update to libgit2 1.9.8 and OpenSSL 3.5.10
+# 1.21.1 (2026-12-20)
 
 - Allow `encoding=None` in `Repository.amend_commit()` to inherit the
   original encoding
   [#1526](https://github.com/libgit2/pygit2/pull/1526)
 
 - Fix `BlobIO` deadlock on free-threaded Python and in `BlobIO.close()`
+
+- Fix a reference leak in `discover_repository()` when no repository is found
+  [#1528](https://github.com/libgit2/pygit2/pull/1528)
 
 - Fix a memory leak in `Mailmap.resolve_signature()`
   [#1527](https://github.com/libgit2/pygit2/pull/1527)
@@ -53,6 +54,8 @@
 
 - Documentation improvements, including
   [#1512](https://github.com/libgit2/pygit2/pull/1512)
+
+- Wheels: Update to libgit2 1.9.8 and OpenSSL 3.5.10
 
 
 # 1.21.0 (2026-11-04)

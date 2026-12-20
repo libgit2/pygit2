@@ -38,9 +38,10 @@ Authors:
     Xavier Delannoy
     Michael Jones
     Saugat Pachhai
-    Andrej730
+    Andrej Zhilenkov
     Bernardo Heynemann
     John Szakmeister
+    Marco Heite
     Nabijacz Leweli
     Nicholas Williams
     Simon Cozens
@@ -68,6 +69,7 @@ Authors:
     Santiago Perez De Rosso
     Sebastian Thiel
     Thom Wiggers
+    Tim Lange
     William Manley
     Alexander Linne
     Alok Singhal
@@ -85,6 +87,7 @@ Authors:
     Jason Ziglar
     Leonardo Rhodes
     Mark Adams
+    Michael Søndergaard
     Nika Layzell
     Peter-Yi Zhang
     Petr Viktorin
@@ -101,7 +104,7 @@ Authors:
     Andrey Devyatkin
     Arno van Lumig
     Ben Davis
-    CJ Steiner
+    Clinton Steiner
     Colin Watson
     Craig de Stigter
     Dan Yeaw
@@ -120,18 +123,21 @@ Authors:
     Jeremy Heiner
     Jesse P. Johnson
     Jiunn Haur Lim
+    John Otto
     Jorge C. Leitao
     Jun Omae
     Kaarel Kitsemets
     Ken Dreyer
     Kevin KIN-FOO
+    Konstantin Ostrovskii
     Kyle Gottfried
     Marcel Waldvogel
     Masud Rahman
-    Michael Sondergaard
     Michal Koutný
     Natanael Arndt
+    Ofri Peretz
     Ondřej Nový
+    Rhys Lindmark
     Sarath Lakshman
     Steve Kieffer
     Szucs Krisztian
@@ -145,11 +151,13 @@ Authors:
     Albin Söderström
     Alexander Shadchin
     Alexandru Fikl
+    Aman Boronbaev
     Andrew Chin
     Andrew McNulty
     Andrey Trubachev
     András Veres-Szentkirályi
     Ash Berlin
+    Bas Mesman
     Benjamin Kircher
     Benjamin Pollack
     Benjamin Wohlwend
@@ -180,7 +188,6 @@ Authors:
     Erik Meusel
     Erik van Zijst
     Fabrice Salvaire
-    Ferengee
     Florian Weimer
     Frazer McLean
     Gustavo Di Pietro
@@ -189,20 +196,22 @@ Authors:
     Isabella Stephens
     Jacob Swanson
     Jah-yee
+    Jasper Harrison
     Jasper Lievisse Adriaanse
     Jimisola Laursen
     Jiri Benc
     Johann Miller
     Jonathan Robson
     Josh Bleecher Snyder
+    Ju Lin
     Julia Evans
     Justin Clift
     Karl Malmros
     Kevin Valk
+    Khushal Dangar
     Konstantinos Smanis
     Kyriakos Oikonomakos
     Lance Eftink
-    Legorooj
     Logan Hunt
     Lukas Berk
     Marius Gedminas
@@ -211,10 +220,12 @@ Authors:
     Mathieu Pillard
     Matthaus Woolard
     Matěj Cepl
-    Maxwell G
+    Maxwell Gottlieb
     Michał Górny
+    Morten Grunnet Buhl
     Mukunda Rao Katta
     Na'aman Hirschfeld
+    Naman Sharma
     Nicolas Rybowski
     Nicolás Sanguinetti
     Nikita Kartashov
@@ -238,9 +249,7 @@ Authors:
     Saul Pwanson
     Sebastian Hamann
     Shane Turner
-    Sheeo
     Simone Mosciatti
-    Soasme
     Steven Winfield
     Tad Hardesty
     Timo Röhling
@@ -251,7 +260,6 @@ Authors:
     William Schueller
     Wim Jeantine-Glenn
     Yu Jianjian
-    buhl
     chengyuhang
     earl
     odidev
