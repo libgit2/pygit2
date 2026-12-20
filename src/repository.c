@@ -1841,7 +1841,7 @@ Repository_status(Repository *self, PyObject *args, PyObject *kw)
     if (!PyBool_Check(ignored)) {
         return PyErr_Format(PyExc_TypeError, "ignored must be True or False");
     }
-    if (!PyObject_IsTrue(ignored)) {
+    if (!PyObject_IsTrue(ignored) || !strcmp(untracked_files, "no")) {
         opts.flags &= ~GIT_STATUS_OPT_INCLUDE_IGNORED;
     }
 

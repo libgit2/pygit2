@@ -91,6 +91,11 @@ def test_status_ignored(
     } == expected
 
 
+def test_status_ignored_untracked_no(dirtyrepo: Repository) -> None:
+    git_status = dirtyrepo.status(untracked_files='no', ignored=True)
+    assert not any(status & FileStatus.IGNORED for status in git_status.values())
+
+
 def test_status_file_non_ascii(tmp_path: Path) -> None:
     """status_file must round-trip non-ASCII path names."""
     repo = pygit2.init_repository(str(tmp_path / 'repo'))
