@@ -49,14 +49,14 @@ class References:
     def __init__(self, repository: BaseRepository) -> None:
         self._repository = repository
 
-    def __getitem__(self, name: str) -> 'Reference':
+    def __getitem__(self, name: str) -> Reference:
         """Return the reference with the given full name.
 
         Raises KeyError if the reference does not exist.
         """
         return self._repository.lookup_reference(name)
 
-    def get(self, key: str) -> 'Reference' | None:
+    def get(self, key: str) -> Reference | None:
         """Return the reference with the given full name, or None if not found."""
         try:
             return self[key]
@@ -78,7 +78,7 @@ class References:
 
     def iterator(
         self, references_return_type: ReferenceFilter = ReferenceFilter.ALL
-    ) -> Iterator['Reference']:
+    ) -> Iterator[Reference]:
         """Creates a new iterator and fetches references for a given repository.
 
         Can also filter and pass all refs or only branches or only tags.
@@ -110,7 +110,7 @@ class References:
             else:
                 return
 
-    def create(self, name: str, target: Oid | str, force: bool = False) -> 'Reference':
+    def create(self, name: str, target: Oid | str, force: bool = False) -> Reference:
         """Create a new reference.
 
         Parameters:
@@ -137,7 +137,7 @@ class References:
         return self.get(name) is not None
 
     @property
-    def objects(self) -> list['Reference']:
+    def objects(self) -> list[Reference]:
         """A list of all Reference objects in the repository."""
         return self._repository.listall_reference_objects()
 

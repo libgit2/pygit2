@@ -60,5 +60,5 @@ def test_references(repo: Repository) -> None:
 
 
 def test_objects(repo: Repository) -> None:
-    a = repo.read('323fae03f4606ea9991df8befbb2fca795e648fa')
+    a = repo.odb.read('323fae03f4606ea9991df8befbb2fca795e648fa')
     assert (ObjectType.BLOB, b'foobar\n') == a

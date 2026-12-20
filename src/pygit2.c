@@ -249,8 +249,12 @@ reference_is_valid_name(PyObject *self, PyObject *py_refname)
     if (refname == NULL)
         return NULL;
 
-    int result = git_reference_is_valid_name(refname);
-    return PyBool_FromLong(result);
+    int valid;
+    int err = git_reference_name_is_valid(&valid, refname);
+    if (err < 0)
+        return Error_set(err);
+
+    return PyBool_FromLong(valid);
 }
 
 

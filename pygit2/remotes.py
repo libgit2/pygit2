@@ -150,7 +150,7 @@ class Remote:
     push to the remote, and to inspect its refspecs and configuration.
     """
 
-    def __init__(self, repo: BaseRepository, ptr: 'GitRemoteC') -> None:
+    def __init__(self, repo: BaseRepository, ptr: GitRemoteC) -> None:
         """The constructor is for internal use only."""
         self._repo = repo
         self._remote = ptr
@@ -415,7 +415,7 @@ class RemoteCollection:
 
         return Remote(self._repo, cremote[0])
 
-    def _ffi_names(self) -> Generator['char_pointer', None, None]:
+    def _ffi_names(self) -> Generator[char_pointer, None, None]:
         with utils.new_git_strarray() as names:
             err = C.git_remote_list(names, self._repo._repo)
             check_error(err)

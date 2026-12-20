@@ -877,7 +877,7 @@ Repository_create_blob(Repository *self, PyObject *args)
     if (!PyArg_ParseTuple(args, "s#", &raw, &size))
         return NULL;
 
-    err = git_blob_create_frombuffer(&oid, self->repo, (const void*)raw, size);
+    err = git_blob_create_from_buffer(&oid, self->repo, (const void*)raw, size);
     if (err < 0)
         return Error_set(err);
 
@@ -901,7 +901,7 @@ Repository_create_blob_fromworkdir(Repository *self, PyObject *value)
         return NULL;
 
     git_oid oid;
-    int err = git_blob_create_fromworkdir(&oid, self->repo, path);
+    int err = git_blob_create_from_workdir(&oid, self->repo, path);
     Py_DECREF(tvalue);
 
     if (err < 0)
@@ -925,7 +925,7 @@ Repository_create_blob_fromdisk(Repository *self, PyObject *value)
         return NULL;
 
     git_oid oid;
-    int err = git_blob_create_fromdisk(&oid, self->repo, path);
+    int err = git_blob_create_from_disk(&oid, self->repo, path);
     Py_DECREF(tvalue);
 
     if (err < 0)
@@ -967,7 +967,7 @@ Repository_create_blob_fromiobase(Repository *self, PyObject *py_file)
         return NULL;
     }
 
-    err = git_blob_create_fromstream(&stream, self->repo, NULL);
+    err = git_blob_create_from_stream(&stream, self->repo, NULL);
     if (err < 0)
         return Error_set(err);
 
@@ -1007,7 +1007,7 @@ cleanup:
         return Error_set(err);
     }
 
-    err = git_blob_create_fromstream_commit(&oid, stream);
+    err = git_blob_create_from_stream_commit(&oid, stream);
     if (err < 0)
         return Error_set(err);
 

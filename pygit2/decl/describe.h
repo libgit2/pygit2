@@ -26,7 +26,7 @@ typedef struct {
 
 #define GIT_DESCRIBE_FORMAT_OPTIONS_VERSION 1
 
-int git_describe_init_format_options(git_describe_format_options *opts, unsigned int version);
+int git_describe_format_options_init(git_describe_format_options *opts, unsigned int version);
 
 typedef struct git_describe_result git_describe_result;
 

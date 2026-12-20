@@ -1,3 +1,26 @@
+# 1.22.0 (UNRELEASED)
+
+- Replace deprecated libgit2 calls with their libgit2 1.9 equivalents
+
+Breaking changes:
+
+- Remove deprecated `IndexEntry.oid`, use `entry.id` instead
+
+- Remove deprecated `use_deprecated` parameter and string return from
+  `Repository.merge_file_from_index(...)`; it now always returns `MergeFileResult`
+
+- Remove deprecated `GIT_OPT_*` constants from `pygit2` and `pygit2.options`,
+  use `pygit2.enums.Option` instead
+
+Deprecations:
+
+- Deprecate `Repository.read(...)` and `Repository.write(...)`, use
+  `Repository.odb.read(...)` and `Repository.odb.write(...)` instead
+
+- Deprecate top-level `GIT_*` enum constants (e.g. `pygit2.GIT_CHECKOUT_FORCE`),
+  use `pygit2.enums` instead
+
+
 # 1.21.1 (2026-12-20)
 
 - Allow `encoding=None` in `Repository.amend_commit()` to inherit the

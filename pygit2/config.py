@@ -55,7 +55,7 @@ def str_to_bytes(value: str | bytes, name: str) -> bytes:
 
 
 class _BaseIterator:
-    def __init__(self, config: 'Config', c_iter: 'GitConfigIteratorC') -> None:
+    def __init__(self, config: Config, c_iter: GitConfigIteratorC) -> None:
         self._config = config
         self._c_iter = c_iter
 
@@ -74,7 +74,7 @@ class _BaseIterator:
     def __iter__(self) -> Self:
         return self
 
-    def _next_entry(self) -> 'ConfigEntry':
+    def _next_entry(self) -> ConfigEntry:
         try:
             # git_config_next (or, rather, the file backend specifically) reuses a
             # git_config_entry buffer from one call to the next. And more so than just
@@ -97,7 +97,7 @@ class _BaseIterator:
 
 
 class ConfigIterator(_BaseIterator):
-    def __next__(self) -> 'ConfigEntry':
+    def __next__(self) -> ConfigEntry:
         return self._next_entry()
 
 
@@ -150,7 +150,7 @@ class Config:
     :class:`DefaultConfig`.
     """
 
-    _config: 'GitConfigC'
+    _config: GitConfigC
 
     @overload
     def __init__(self, /) -> None:
@@ -176,7 +176,7 @@ class Config:
         ...
 
     @overload
-    def __init__(self, *, c_config: 'GitConfigC', is_snapshot: bool) -> None:
+    def __init__(self, *, c_config: GitConfigC, is_snapshot: bool) -> None:
         """For internal use only.
 
         Constructs a ``Config`` object from a config object pointer.
@@ -187,7 +187,7 @@ class Config:
         self,
         path: PathLike | str | None = None,
         *,
-        c_config: 'GitConfigC | None' = None,
+        c_config: GitConfigC | None = None,
         is_snapshot: bool = False,
     ) -> None:
         """Constructs a ``Config`` object.
@@ -245,7 +245,7 @@ class Config:
         finally:
             self._stored_exception = None
 
-    def _get(self, name: str | bytes) -> tuple[int, 'ConfigEntry | None']:
+    def _get(self, name: str | bytes) -> tuple[int, ConfigEntry | None]:
         name = str_to_bytes(name, 'name')
 
         c_entry_ptr = ffi.new('git_config_entry **')
@@ -259,7 +259,7 @@ class Config:
 
         return err, None
 
-    def _get_entry(self, name: str | bytes) -> 'ConfigEntry':
+    def _get_entry(self, name: str | bytes) -> ConfigEntry:
         self._stored_exception = None
         err, entry = self._get(name)
 
@@ -362,7 +362,7 @@ class Config:
         err = C.git_config_delete_entry(self._c_config, name)
         self._check_error(err)
 
-    def __iter__(self) -> Iterator['ConfigEntry']:
+    def __iter__(self) -> Iterator[ConfigEntry]:
         """Iterate over configuration entries in the form of
         :class:`pygit2.config.ConfigEntry` objects.
 
@@ -601,7 +601,7 @@ class Config:
             raise TypeError('This config is already a snapshot.')
         return Config(c_config=self._c_snapshot(), is_snapshot=True)
 
-    def _c_snapshot(self) -> 'GitConfigC':
+    def _c_snapshot(self) -> GitConfigC:
         self._stored_exception = None
         c_config_ptr = ffi.new('git_config **')
         err = C.git_config_snapshot(c_config_ptr, self._c_config)
@@ -683,7 +683,7 @@ class Config:
     #
 
     @staticmethod
-    def _from_found_config(fn: Callable) -> 'Config':
+    def _from_found_config(fn: Callable) -> Config:
         buf = ffi.new('git_buf *', (ffi.NULL, 0))
         err = fn(buf)
         check_error(err, io=True)
@@ -693,7 +693,7 @@ class Config:
         return Config(cpath)
 
     @staticmethod
-    def get_system_config() -> 'Config':
+    def get_system_config() -> Config:
         """Return a ``Config`` object representing the system configuration file.
 
         The system configuration file is the one found at ``/etc/gitconfig`` or
@@ -704,7 +704,7 @@ class Config:
         return Config._from_found_config(C.git_config_find_system)
 
     @staticmethod
-    def get_global_config() -> 'Config':
+    def get_global_config() -> Config:
         """Return a ``Config`` object representing the global configuration file.
 
         The global configuration file is the one found at the standard user config
@@ -717,7 +717,7 @@ class Config:
         return Config._from_found_config(C.git_config_find_global)
 
     @staticmethod
-    def get_xdg_config() -> 'Config':
+    def get_xdg_config() -> Config:
         """Return a ``Config`` object representing the XDG-compatible global configuration file.
 
         The XDG-compatible user config file follows the XDG Base Directory Specification.
@@ -829,8 +829,8 @@ class RepositoryConfig(Config):
     @overload
     def __init__(
         self,
-        repo: 'BaseRepository',
-        c_repo: 'GitRepositoryC',
+        repo: BaseRepository,
+        c_repo: GitRepositoryC,
         *,
         do_snapshot: bool = False,
     ) -> None:
@@ -851,8 +851,8 @@ class RepositoryConfig(Config):
     @overload
     def __init__(
         self,
-        repo: 'BaseRepository',
-        c_repo: 'GitRepositoryC',
+        repo: BaseRepository,
+        c_repo: GitRepositoryC,
         *,
         snapshot_of: RepositoryConfig,
     ) -> None:
@@ -868,8 +868,8 @@ class RepositoryConfig(Config):
 
     def __init__(
         self,
-        repo: 'BaseRepository',
-        c_repo: 'GitRepositoryC',
+        repo: BaseRepository,
+        c_repo: GitRepositoryC,
         *,
         do_snapshot: bool = False,
         snapshot_of: RepositoryConfig | None = None,
@@ -921,7 +921,7 @@ class RepositoryConfig(Config):
 class ConfigEntry:
     """An entry in a configuration object."""
 
-    def __init__(self, c_entry: 'GitConfigEntryC') -> None:
+    def __init__(self, c_entry: GitConfigEntryC) -> None:
         """For internal use only."""
         # The c_entry will not be valid for the entire life of this ConfigEntry, so we
         # must copy *all* of the data out of it at construction and *not* store the

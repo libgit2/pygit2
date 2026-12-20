@@ -2,7 +2,6 @@ import io
 import threading
 from contextlib import AbstractContextManager
 from queue import Empty, Queue
-from typing import Optional
 
 from ._pygit2 import Blob, Oid
 from .enums import BlobFilter
@@ -24,16 +23,16 @@ class _BlobIO(io.RawIOBase):
     def __init__(
         self,
         blob: Blob,
-        as_path: Optional[str] = None,
+        as_path: str | None = None,
         flags: BlobFilter = BlobFilter.CHECK_FOR_BINARY,
-        commit_id: Optional[Oid] = None,
+        commit_id: Oid | None = None,
     ):
         super().__init__()
         self._blob = blob
-        self._queue: Optional[Queue] = Queue(maxsize=1)
+        self._queue: Queue | None = Queue(maxsize=1)
         self._ready = threading.Event()
         self._writer_closed = threading.Event()
-        self._chunk: Optional[bytes] = None
+        self._chunk: bytes | None = None
         self._thread = threading.Thread(
             target=self._blob._write_to_queue,
             args=(self._queue, self._ready, self._writer_closed),
@@ -159,9 +158,9 @@ class BlobIO(io.BufferedReader, AbstractContextManager):
     def __init__(
         self,
         blob: Blob,
-        as_path: Optional[str] = None,
+        as_path: str | None = None,
         flags: BlobFilter = BlobFilter.CHECK_FOR_BINARY,
-        commit_id: Optional[Oid] = None,
+        commit_id: Oid | None = None,
     ):
         """Wrap the specified blob.
 

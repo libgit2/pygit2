@@ -48,7 +48,7 @@ def _get_libgit2_path() -> Path:
 
     # Default
     if os.name == 'nt':
-        return Path(r'%s\libgit2' % os.getenv('ProgramFiles'))
+        return Path(rf'{os.getenv("ProgramFiles")}\libgit2')
     return Path('/usr/local')
 
 

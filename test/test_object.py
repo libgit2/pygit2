@@ -31,10 +31,10 @@ from pygit2 import Commit, Object, Oid, Repository, Tag, Tree
 from pygit2.enums import ObjectType
 
 BLOB_SHA = 'a520c24d85fbfc815d385957eed41406ca5a860b'
-BLOB_CONTENT = """hello world
+BLOB_CONTENT = b"""hello world
 hola mundo
 bonjour le monde
-""".encode()
+"""
 BLOB_NEW_CONTENT = b'foo bar\n'
 BLOB_FILE_CONTENT = b'bye world\n'
 
@@ -141,4 +141,4 @@ def test_short_id(testrepo: Repository) -> None:
 def test_repr(testrepo: Repository) -> None:
     commit_id = testrepo.lookup_reference('refs/heads/master').target
     commit_a = testrepo[commit_id]
-    assert repr(commit_a) == '<pygit2.Object{commit:%s}>' % commit_id
+    assert repr(commit_a) == f'<pygit2.Object{{commit:{commit_id}}}>'

@@ -1,20 +1,11 @@
+import builtins
 from collections.abc import Iterator, Sequence
 from io import DEFAULT_BUFFER_SIZE, IOBase
 from pathlib import Path
 from queue import Queue
 from threading import Event
 from types import NotImplementedType
-from typing import (  # noqa: UP035
-    Generic,
-    Literal,
-    Never,
-    Optional,
-    Type,
-    TypedDict,
-    TypeVar,
-    final,
-    overload,
-)
+from typing import Generic, Literal, Never, TypedDict, TypeVar, final, overload
 
 from typing_extensions import disjoint_base
 
@@ -267,27 +258,34 @@ class _ObjectBase(Generic[_T]):
     name: str | None
     raw_name: bytes | None
     short_id: str
-    type: 'Literal[ObjectType.COMMIT] | Literal[ObjectType.TREE] | Literal[ObjectType.TAG] | Literal[ObjectType.BLOB]'
-    type_str: "Literal['commit'] | Literal['tree'] | Literal['tag'] | Literal['blob']"
+    type: (
+        Literal[ObjectType.COMMIT]
+        | Literal[ObjectType.TREE]
+        | Literal[ObjectType.TAG]
+        | Literal[ObjectType.BLOB]
+    )
+    type_str: Literal['commit'] | Literal['tree'] | Literal['tag'] | Literal['blob']
     author: Signature
     committer: Signature
     tree: Tree
     @overload
     def peel(
-        self, target_type: 'Literal[ObjectType.COMMIT] | Type[Commit]', /
-    ) -> 'Commit': ...
+        self, target_type: Literal[ObjectType.COMMIT] | builtins.type[Commit], /
+    ) -> Commit: ...
     @overload
     def peel(
-        self, target_type: 'Literal[ObjectType.TREE] | Type[Tree]', /
-    ) -> 'Tree': ...
-    @overload
-    def peel(self, target_type: 'Literal[ObjectType.TAG] | Type[Tag]', /) -> 'Tag': ...
+        self, target_type: Literal[ObjectType.TREE] | builtins.type[Tree], /
+    ) -> Tree: ...
     @overload
     def peel(
-        self, target_type: 'Literal[ObjectType.BLOB] | Type[Blob]', /
-    ) -> 'Blob': ...
+        self, target_type: Literal[ObjectType.TAG] | builtins.type[Tag], /
+    ) -> Tag: ...
     @overload
-    def peel(self, target_type: 'None', /) -> 'Commit|Tree|Tag|Blob': ...
+    def peel(
+        self, target_type: Literal[ObjectType.BLOB] | builtins.type[Blob], /
+    ) -> Blob: ...
+    @overload
+    def peel(self, target_type: None, /) -> Commit | Tree | Tag | Blob: ...
     def read_raw(self) -> bytes: ...
     def __eq__(self, other, /) -> bool: ...
     def __ge__(self, other, /) -> bool: ...
@@ -314,15 +312,17 @@ class Reference:
     def delete(self) -> None: ...
     def log(self) -> Iterator[RefLogEntry]: ...
     @overload
-    def peel(self, type: 'Literal[ObjectType.COMMIT] | Type[Commit]') -> 'Commit': ...
+    def peel(
+        self, type: Literal[ObjectType.COMMIT] | builtins.type[Commit]
+    ) -> Commit: ...
     @overload
-    def peel(self, type: 'Literal[ObjectType.TREE] | Type[Tree]') -> 'Tree': ...
+    def peel(self, type: Literal[ObjectType.TREE] | builtins.type[Tree]) -> Tree: ...
     @overload
-    def peel(self, type: 'Literal[ObjectType.TAG] | Type[Tag]') -> 'Tag': ...
+    def peel(self, type: Literal[ObjectType.TAG] | builtins.type[Tag]) -> Tag: ...
     @overload
-    def peel(self, type: 'Literal[ObjectType.BLOB] | Type[Blob]') -> 'Blob': ...
+    def peel(self, type: Literal[ObjectType.BLOB] | builtins.type[Blob]) -> Blob: ...
     @overload
-    def peel(self, type: 'None' = None) -> 'Commit|Tree|Tag|Blob': ...
+    def peel(self, type: None = None) -> Commit | Tree | Tag | Blob: ...
     def rename(self, new_name: str, /) -> None: ...
     def resolve(self) -> Reference: ...
     def set_target(self, target: _OidArg, message: str = ...) -> None: ...
@@ -352,7 +352,7 @@ class Blob(Object):
     ) -> Patch: ...
     def diff_to_buffer(
         self,
-        buffer: Optional[bytes | str] = None,
+        buffer: bytes | str | None = None,
         flag: DiffOption = DiffOption.NORMAL,
         old_as_path: str = ...,
         buffer_as_path: str = ...,
@@ -363,9 +363,9 @@ class Blob(Object):
         ready: Event,
         done: Event,
         chunk_size: int = DEFAULT_BUFFER_SIZE,
-        as_path: Optional[str] = None,
+        as_path: str | None = None,
         flags: BlobFilter = BlobFilter.CHECK_FOR_BINARY,
-        commit_id: Optional[Oid] = None,
+        commit_id: Oid | None = None,
     ) -> None: ...
     def __buffer__(self, flags: int, /) -> memoryview: ...
 
@@ -379,7 +379,7 @@ class Branch(Reference):  # type: ignore[misc]
     def delete(self) -> None: ...
     def is_checked_out(self) -> bool: ...
     def is_head(self) -> bool: ...
-    def rename(self, name: str, force: bool = False) -> 'Branch': ...  # type: ignore[override]
+    def rename(self, name: str, force: bool = False) -> Branch: ...  # type: ignore[override]
 
 class CertificateError(GitError): ...
 
@@ -679,7 +679,7 @@ class Repository:
     def create_branch(self, name: str, commit: Commit, force=False) -> Branch: ...
     def create_commit(
         self,
-        reference_name: Optional[str],
+        reference_name: str | None,
         author: Signature,
         committer: Signature,
         message: str | bytes,
@@ -697,7 +697,7 @@ class Repository:
         encoding: str = ...,
     ) -> Oid: ...
     def create_commit_with_signature(
-        self, content: str, signature: str, signature_field: Optional[str] = None
+        self, content: str, signature: str, signature_field: str | None = None
     ) -> Oid: ...
     def create_note(
         self,
@@ -709,10 +709,10 @@ class Repository:
         force: bool = False,
     ) -> Oid: ...
     def create_reference_direct(
-        self, name: str, target: _OidArg, force: bool, message: Optional[str] = None
+        self, name: str, target: _OidArg, force: bool, message: str | None = None
     ) -> Reference: ...
     def create_reference_symbolic(
-        self, name: str, target: str, force: bool, message: Optional[str] = None
+        self, name: str, target: str, force: bool, message: str | None = None
     ) -> Reference: ...
     def create_tag(
         self, name: str, oid: _OidArg, type: ObjectType, tagger: Signature, message: str
@@ -789,7 +789,7 @@ class Signature:
         email: str,
         time: int = -1,
         offset: int = 0,
-        encoding: Optional[str] = None,
+        encoding: str | None = None,
     ) -> None: ...
     def __eq__(self, other, /) -> bool: ...
     def __ge__(self, other, /) -> bool: ...

@@ -40,57 +40,6 @@ if TYPE_CHECKING:
     from ._libgit2.ffi import NULL_TYPE, ArrayC, char, char_pointer
     from .enums import ConfigLevel, ObjectType, Option
 
-# Export GIT_OPT constants for backward compatibility
-GIT_OPT_GET_MWINDOW_SIZE: int = C.GIT_OPT_GET_MWINDOW_SIZE
-GIT_OPT_SET_MWINDOW_SIZE: int = C.GIT_OPT_SET_MWINDOW_SIZE
-GIT_OPT_GET_MWINDOW_MAPPED_LIMIT: int = C.GIT_OPT_GET_MWINDOW_MAPPED_LIMIT
-GIT_OPT_SET_MWINDOW_MAPPED_LIMIT: int = C.GIT_OPT_SET_MWINDOW_MAPPED_LIMIT
-GIT_OPT_GET_SEARCH_PATH: int = C.GIT_OPT_GET_SEARCH_PATH
-GIT_OPT_SET_SEARCH_PATH: int = C.GIT_OPT_SET_SEARCH_PATH
-GIT_OPT_SET_CACHE_OBJECT_LIMIT: int = C.GIT_OPT_SET_CACHE_OBJECT_LIMIT
-GIT_OPT_SET_CACHE_MAX_SIZE: int = C.GIT_OPT_SET_CACHE_MAX_SIZE
-GIT_OPT_ENABLE_CACHING: int = C.GIT_OPT_ENABLE_CACHING
-GIT_OPT_GET_CACHED_MEMORY: int = C.GIT_OPT_GET_CACHED_MEMORY
-GIT_OPT_GET_TEMPLATE_PATH: int = C.GIT_OPT_GET_TEMPLATE_PATH
-GIT_OPT_SET_TEMPLATE_PATH: int = C.GIT_OPT_SET_TEMPLATE_PATH
-GIT_OPT_SET_SSL_CERT_LOCATIONS: int = C.GIT_OPT_SET_SSL_CERT_LOCATIONS
-GIT_OPT_SET_USER_AGENT: int = C.GIT_OPT_SET_USER_AGENT
-GIT_OPT_ENABLE_STRICT_OBJECT_CREATION: int = C.GIT_OPT_ENABLE_STRICT_OBJECT_CREATION
-GIT_OPT_ENABLE_STRICT_SYMBOLIC_REF_CREATION: int = (
-    C.GIT_OPT_ENABLE_STRICT_SYMBOLIC_REF_CREATION
-)
-GIT_OPT_SET_SSL_CIPHERS: int = C.GIT_OPT_SET_SSL_CIPHERS
-GIT_OPT_GET_USER_AGENT: int = C.GIT_OPT_GET_USER_AGENT
-GIT_OPT_ENABLE_OFS_DELTA: int = C.GIT_OPT_ENABLE_OFS_DELTA
-GIT_OPT_ENABLE_FSYNC_GITDIR: int = C.GIT_OPT_ENABLE_FSYNC_GITDIR
-GIT_OPT_GET_WINDOWS_SHAREMODE: int = C.GIT_OPT_GET_WINDOWS_SHAREMODE
-GIT_OPT_SET_WINDOWS_SHAREMODE: int = C.GIT_OPT_SET_WINDOWS_SHAREMODE
-GIT_OPT_ENABLE_STRICT_HASH_VERIFICATION: int = C.GIT_OPT_ENABLE_STRICT_HASH_VERIFICATION
-GIT_OPT_SET_ALLOCATOR: int = C.GIT_OPT_SET_ALLOCATOR
-GIT_OPT_ENABLE_UNSAVED_INDEX_SAFETY: int = C.GIT_OPT_ENABLE_UNSAVED_INDEX_SAFETY
-GIT_OPT_GET_PACK_MAX_OBJECTS: int = C.GIT_OPT_GET_PACK_MAX_OBJECTS
-GIT_OPT_SET_PACK_MAX_OBJECTS: int = C.GIT_OPT_SET_PACK_MAX_OBJECTS
-GIT_OPT_DISABLE_PACK_KEEP_FILE_CHECKS: int = C.GIT_OPT_DISABLE_PACK_KEEP_FILE_CHECKS
-GIT_OPT_GET_MWINDOW_FILE_LIMIT: int = C.GIT_OPT_GET_MWINDOW_FILE_LIMIT
-GIT_OPT_SET_MWINDOW_FILE_LIMIT: int = C.GIT_OPT_SET_MWINDOW_FILE_LIMIT
-GIT_OPT_GET_OWNER_VALIDATION: int = C.GIT_OPT_GET_OWNER_VALIDATION
-GIT_OPT_SET_OWNER_VALIDATION: int = C.GIT_OPT_SET_OWNER_VALIDATION
-GIT_OPT_ENABLE_HTTP_EXPECT_CONTINUE: int = C.GIT_OPT_ENABLE_HTTP_EXPECT_CONTINUE
-GIT_OPT_SET_ODB_PACKED_PRIORITY: int = C.GIT_OPT_SET_ODB_PACKED_PRIORITY
-GIT_OPT_SET_ODB_LOOSE_PRIORITY: int = C.GIT_OPT_SET_ODB_LOOSE_PRIORITY
-GIT_OPT_GET_EXTENSIONS: int = C.GIT_OPT_GET_EXTENSIONS
-GIT_OPT_SET_EXTENSIONS: int = C.GIT_OPT_SET_EXTENSIONS
-GIT_OPT_GET_HOMEDIR: int = C.GIT_OPT_GET_HOMEDIR
-GIT_OPT_SET_HOMEDIR: int = C.GIT_OPT_SET_HOMEDIR
-GIT_OPT_SET_SERVER_CONNECT_TIMEOUT: int = C.GIT_OPT_SET_SERVER_CONNECT_TIMEOUT
-GIT_OPT_GET_SERVER_CONNECT_TIMEOUT: int = C.GIT_OPT_GET_SERVER_CONNECT_TIMEOUT
-GIT_OPT_SET_SERVER_TIMEOUT: int = C.GIT_OPT_SET_SERVER_TIMEOUT
-GIT_OPT_GET_SERVER_TIMEOUT: int = C.GIT_OPT_GET_SERVER_TIMEOUT
-GIT_OPT_GET_USER_AGENT_PRODUCT: int = C.GIT_OPT_GET_USER_AGENT_PRODUCT
-GIT_OPT_SET_USER_AGENT_PRODUCT: int = C.GIT_OPT_SET_USER_AGENT_PRODUCT
-GIT_OPT_ADD_SSL_X509_CERT: int = C.GIT_OPT_ADD_SSL_X509_CERT
-
-
 NOT_PASSED = object()
 
 
@@ -263,47 +212,47 @@ def option(option_type: Option, arg1: Any = NOT_PASSED, arg2: Any = NOT_PASSED) 
 
     Parameters:
 
-    GIT_OPT_GET_SEARCH_PATH, level
+    Option.GET_SEARCH_PATH, level
         Get the config search path for the given level.
 
-    GIT_OPT_SET_SEARCH_PATH, level, path
+    Option.SET_SEARCH_PATH, level, path
         Set the config search path for the given level.
 
-    GIT_OPT_GET_MWINDOW_SIZE
+    Option.GET_MWINDOW_SIZE
         Get the maximum mmap window size.
 
-    GIT_OPT_SET_MWINDOW_SIZE, size
+    Option.SET_MWINDOW_SIZE, size
         Set the maximum mmap window size.
 
-    GIT_OPT_GET_MWINDOW_FILE_LIMIT
+    Option.GET_MWINDOW_FILE_LIMIT
         Get the maximum number of files that will be mapped at any time by the library.
 
-    GIT_OPT_SET_MWINDOW_FILE_LIMIT, size
+    Option.SET_MWINDOW_FILE_LIMIT, size
         Set the maximum number of files that can be mapped at any time by the library. The default (0) is unlimited.
 
-    GIT_OPT_GET_OWNER_VALIDATION
+    Option.GET_OWNER_VALIDATION
         Gets the owner validation setting for repository directories.
 
-    GIT_OPT_SET_OWNER_VALIDATION, enabled
+    Option.SET_OWNER_VALIDATION, enabled
         Set that repository directories should be owned by the current user.
         The default is to validate ownership.
 
-    GIT_OPT_GET_TEMPLATE_PATH
+    Option.GET_TEMPLATE_PATH
         Get the default template path.
 
-    GIT_OPT_SET_TEMPLATE_PATH, path
+    Option.SET_TEMPLATE_PATH, path
         Set the default template path.
 
-    GIT_OPT_GET_USER_AGENT
+    Option.GET_USER_AGENT
         Get the user agent string.
 
-    GIT_OPT_SET_USER_AGENT, user_agent
+    Option.SET_USER_AGENT, user_agent
         Set the user agent string.
 
-    GIT_OPT_GET_PACK_MAX_OBJECTS
+    Option.GET_PACK_MAX_OBJECTS
         Get the maximum number of objects to include in a pack.
 
-    GIT_OPT_SET_PACK_MAX_OBJECTS, count
+    Option.SET_PACK_MAX_OBJECTS, count
         Set the maximum number of objects to include in a pack.
     """
 
@@ -784,10 +733,10 @@ def option(option_type: Option, arg1: Any = NOT_PASSED, arg2: Any = NOT_PASSED) 
         return None
 
     # Not implemented - ADD_SSL_X509_CERT requires directly binding with OpenSSL
-    # as the API works accepts a X509* struct.  Use GIT_OPT_SET_SSL_CERT_LOCATIONS
+    # as the API works accepts a X509* struct.  Use Option.SET_SSL_CERT_LOCATIONS
     # instead.
     elif option_type == C.GIT_OPT_ADD_SSL_X509_CERT:
-        raise NotImplementedError('Use GIT_OPT_SET_SSL_CERT_LOCATIONS instead')
+        raise NotImplementedError('Use Option.SET_SSL_CERT_LOCATIONS instead')
 
     # Not implemented - SET_ALLOCATOR is not feasible from Python level
     # because it requires providing C function pointers for memory management

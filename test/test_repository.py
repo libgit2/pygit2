@@ -27,7 +27,6 @@ import shutil
 import sys
 import tempfile
 from pathlib import Path
-from typing import Optional
 
 import pytest
 
@@ -128,9 +127,9 @@ def test_checkout_callbacks(testrepo: Repository) -> None:
             self,
             why: CheckoutNotify,
             path: str,
-            baseline: Optional[DiffFile],
-            target: Optional[DiffFile],
-            workdir: Optional[DiffFile],
+            baseline: DiffFile | None,
+            target: DiffFile | None,
+            workdir: DiffFile | None,
         ) -> None:
             if why == CheckoutNotify.CONFLICT:
                 self.conflicting_paths.add(path)
@@ -184,9 +183,9 @@ def test_checkout_aborted_from_callbacks(testrepo: Repository) -> None:
             self,
             why: CheckoutNotify,
             path: str,
-            baseline: Optional[DiffFile],
-            target: Optional[DiffFile],
-            workdir: Optional[DiffFile],
+            baseline: DiffFile | None,
+            target: DiffFile | None,
+            workdir: DiffFile | None,
         ) -> None:
             self.invoked_times += 1
             # skip one file so we're certain that NO files are affected,
@@ -565,9 +564,9 @@ def test_stash_apply_checkout_options(testrepo: Repository) -> None:
             self,
             why: CheckoutNotify,
             path: str,
-            baseline: Optional[DiffFile],
-            target: Optional[DiffFile],
-            workdir: Optional[DiffFile],
+            baseline: DiffFile | None,
+            target: DiffFile | None,
+            workdir: DiffFile | None,
         ) -> None:
             if why == CheckoutNotify.CONFLICT:
                 raise InterruptedError('Applying the stash would create a conflict')
@@ -659,10 +658,42 @@ def test_ident_get_set(testrepo: Repository) -> None:
 def test_new_repo(tmp_path: Path) -> None:
     repo = init_repository(tmp_path, False)
 
-    oid = repo.write(ObjectType.BLOB, 'Test')
+    oid = repo.odb.write(ObjectType.BLOB, 'Test')
     assert type(oid) is Oid
 
     assert (tmp_path / '.git').exists()
+
+
+def test_read_write_deprecated(testrepo: Repository) -> None:
+    data = b'deprecated odb access'
+    with pytest.warns(DeprecationWarning, match='Repository.write is deprecated'):
+        oid = testrepo.write(ObjectType.BLOB, data)
+    assert type(oid) is Oid
+
+    with pytest.warns(DeprecationWarning, match='Repository.read is deprecated'):
+        obj_type, contents = testrepo.read(oid)
+    assert obj_type == ObjectType.BLOB
+    assert contents == data
+
+
+def test_git_enum_constants_deprecated() -> None:
+    with pytest.warns(
+        DeprecationWarning,
+        match=r'pygit2\.GIT_CHECKOUT_FORCE is deprecated, use pygit2\.enums\.CheckoutStrategy\.FORCE instead',
+    ):
+        assert pygit2.GIT_CHECKOUT_FORCE == CheckoutStrategy.FORCE
+
+    with pytest.warns(DeprecationWarning, match='pygit2.GIT_STATUS_CURRENT'):
+        from pygit2 import GIT_STATUS_CURRENT
+
+        assert GIT_STATUS_CURRENT == FileStatus.CURRENT
+
+    # Constants without an enum replacement are not deprecated
+    assert pygit2.GIT_OID_HEXSZ == 40
+    assert pygit2.GIT_STASH_KEEP_INDEX == 1
+
+    with pytest.raises(AttributeError):
+        pygit2.GIT_DOES_NOT_EXIST
 
 
 def test_no_arg(tmp_path: Path) -> None:
@@ -1036,7 +1067,7 @@ def test_repository_hashfile_filter(testrepo: Repository) -> None:
 
     # Set up a CRLF filter
     testrepo.config['core.autocrlf'] = True
-    with open(Path(testrepo.workdir, '.gitattributes'), 'wt') as f:
+    with open(Path(testrepo.workdir, '.gitattributes'), 'w') as f:
         f.write('*.txt text\n*.bin binary\n\n')
 
     # By default, hellocrlf.txt should have the same hash as the original,
@@ -1063,74 +1094,6 @@ def test_repository_hashfile_filter(testrepo: Repository) -> None:
     testrepo.config['core.safecrlf'] = 'fail'
     with pytest.raises(pygit2.GitError):
         h = testrepo.hashfile('hello.txt')
-
-
-def test_merge_file_from_index_deprecated(testrepo: Repository) -> None:
-    hello_txt = testrepo.index['hello.txt']
-    hello_txt_executable = IndexEntry(
-        hello_txt.path, hello_txt.id, FileMode.BLOB_EXECUTABLE
-    )
-    hello_world = IndexEntry('hello_world.txt', hello_txt.id, hello_txt.mode)
-
-    def get_hello_txt_from_repo() -> str:
-        blob = testrepo.get(hello_txt.id)
-        assert isinstance(blob, Blob)
-        return blob.data.decode()
-
-    with pytest.warns(DeprecationWarning, match='Getting an str'):
-        # no change
-        res = testrepo.merge_file_from_index(
-            hello_txt, hello_txt, hello_txt, use_deprecated=True
-        )
-        assert res == get_hello_txt_from_repo()
-
-        # executable switch on ours
-        res = testrepo.merge_file_from_index(
-            hello_txt, hello_txt_executable, hello_txt, use_deprecated=True
-        )
-        assert res == get_hello_txt_from_repo()
-
-        # executable switch on theirs
-        res = testrepo.merge_file_from_index(
-            hello_txt, hello_txt, hello_txt_executable, use_deprecated=True
-        )
-        assert res == get_hello_txt_from_repo()
-
-        # executable switch on both
-        res = testrepo.merge_file_from_index(
-            hello_txt, hello_txt_executable, hello_txt_executable, use_deprecated=True
-        )
-        assert res == get_hello_txt_from_repo()
-
-        # path switch on ours
-        res = testrepo.merge_file_from_index(
-            hello_txt, hello_world, hello_txt, use_deprecated=True
-        )
-        assert res == get_hello_txt_from_repo()
-
-        # path switch on theirs
-        res = testrepo.merge_file_from_index(
-            hello_txt, hello_txt, hello_world, use_deprecated=True
-        )
-        assert res == get_hello_txt_from_repo()
-
-        # path switch on both
-        res = testrepo.merge_file_from_index(
-            hello_txt, hello_world, hello_world, use_deprecated=True
-        )
-        assert res == get_hello_txt_from_repo()
-
-        # path switch on ours, executable flag switch on theirs
-        res = testrepo.merge_file_from_index(
-            hello_txt, hello_world, hello_txt_executable, use_deprecated=True
-        )
-        assert res == get_hello_txt_from_repo()
-
-        # path switch on theirs, executable flag switch on ours
-        res = testrepo.merge_file_from_index(
-            hello_txt, hello_txt_executable, hello_world, use_deprecated=True
-        )
-        assert res == get_hello_txt_from_repo()
 
 
 def test_merge_file_from_index(testrepo: Repository) -> None:

@@ -42,10 +42,10 @@ from pygit2.enums import BlobFilter, ObjectType
 from . import utils
 
 BLOB_SHA = 'a520c24d85fbfc815d385957eed41406ca5a860b'
-BLOB_CONTENT = """hello world
+BLOB_CONTENT = b"""hello world
 hola mundo
 bonjour le monde
-""".encode()
+"""
 BLOB_NEW_CONTENT = b'foo bar\n'
 BLOB_FILE_CONTENT = b'bye world\n'
 

@@ -66,7 +66,7 @@ API.
 from collections.abc import Callable, Generator
 from contextlib import contextmanager
 from functools import wraps
-from typing import TYPE_CHECKING, Any, Optional, ParamSpec, TypeVar
+from typing import TYPE_CHECKING, Any, ParamSpec, TypeVar
 
 # pygit2
 from ._pygit2 import DiffFile, Oid
@@ -325,9 +325,9 @@ class CheckoutCallbacks(Payload):
         self,
         why: CheckoutNotify,
         path: str,
-        baseline: Optional[DiffFile],
-        target: Optional[DiffFile],
-        workdir: Optional[DiffFile],
+        baseline: DiffFile | None,
+        target: DiffFile | None,
+        workdir: DiffFile | None,
     ) -> None:
         """
         Checkout will invoke an optional notification callback for
@@ -381,7 +381,7 @@ class StashApplyCallbacks(CheckoutCallbacks):
 @contextmanager
 def git_custom_headers(
     payload: RemoteCallbacks,
-    opts_custom_headers: Optional['GitStrrayC'] = None,
+    opts_custom_headers: 'GitStrrayC | None' = None,
 ) -> Generator[StrArray, Any, None]:
     custom_headers = payload.custom_headers() or None
     with StrArray(custom_headers) as headers_array:
@@ -393,7 +393,7 @@ def git_custom_headers(
 @contextmanager
 def git_clone_options(
     payload: RemoteCallbacks,
-    opts: Optional['GitCloneOptionsC'] = None,
+    opts: 'GitCloneOptionsC | None' = None,
 ) -> Generator[RemoteCallbacks, Any, None]:
     if opts is None:
         opts = ffi.new('git_clone_options *')
@@ -418,7 +418,7 @@ def git_clone_options(
 @contextmanager
 def git_fetch_options(
     payload: RemoteCallbacks | None,
-    opts: Optional['GitFetchOptionsC'] = None,
+    opts: 'GitFetchOptionsC | None' = None,
 ) -> Generator[RemoteCallbacks, Any, None]:
     if payload is None:
         payload = RemoteCallbacks()
@@ -447,7 +447,7 @@ def git_fetch_options(
 @contextmanager
 def git_proxy_options(
     payload: 'Remote | RemoteCallbacks',
-    opts: Optional['GitProxyOptionsC'] = None,
+    opts: 'GitProxyOptionsC | None' = None,
     proxy: None | bool | str = None,
 ) -> Generator['GitProxyOptionsC', None, None]:
     if opts is None:
@@ -470,7 +470,7 @@ def git_proxy_options(
 @contextmanager
 def git_push_options(
     payload: RemoteCallbacks | None,
-    opts: Optional['GitPushOptionsC'] = None,
+    opts: 'GitPushOptionsC | None' = None,
 ) -> Generator[RemoteCallbacks, Any, None]:
     if payload is None:
         payload = RemoteCallbacks()

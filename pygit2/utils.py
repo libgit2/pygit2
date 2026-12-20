@@ -27,15 +27,7 @@ import contextlib
 import os
 from collections.abc import Generator, Iterator, Sequence
 from types import TracebackType
-from typing import (
-    TYPE_CHECKING,
-    Generic,
-    Optional,
-    Protocol,
-    TypeVar,
-    Union,
-    overload,
-)
+from typing import TYPE_CHECKING, Generic, Protocol, TypeVar, overload
 
 # Import from pygit2
 from .ffi import C, ffi
@@ -97,15 +89,15 @@ def encode_string(
 ) -> bytes: ...
 @overload
 def encode_string(
-    s: Union['ffi.NULL_TYPE', None],
+    s: 'ffi.NULL_TYPE | None',
     encoding: str = 'utf-8',
     errors: str = 'strict',
-) -> Union['ffi.NULL_TYPE']: ...
+) -> 'ffi.NULL_TYPE': ...
 def encode_string(
-    s: Union[str, bytes, 'ffi.NULL_TYPE', os.PathLike[str], os.PathLike[bytes], None],
+    s: 'str | bytes | ffi.NULL_TYPE | os.PathLike[str] | os.PathLike[bytes] | None',
     encoding: str = 'utf-8',
     errors: str = 'strict',
-) -> Union[bytes, 'ffi.NULL_TYPE']:
+) -> 'bytes | ffi.NULL_TYPE':
     if s == ffi.NULL or s is None:
         return ffi.NULL
 
@@ -194,7 +186,7 @@ class StrArray:
         if not isinstance(lst, (list, tuple)):
             raise TypeError('Value must be a list')
 
-        strings: list[None | 'ArrayC[char]'] = [None] * len(lst)
+        strings: list[None | ArrayC[char]] = [None] * len(lst)
         for i in range(len(lst)):
             li = lst[i]
             if not isinstance(li, str) and not hasattr(li, '__fspath__'):
@@ -211,9 +203,9 @@ class StrArray:
 
     def __exit__(
         self,
-        exc_type: Optional[type[BaseException]],
-        exc_value: Optional[BaseException],
-        traceback: Optional[TracebackType],
+        exc_type: type[BaseException] | None,
+        exc_value: BaseException | None,
+        traceback: TracebackType | None,
     ) -> None:
         pass
 

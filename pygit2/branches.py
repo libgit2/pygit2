@@ -45,10 +45,10 @@ class Branches:
     branches.
     """
 
-    local: 'Branches'
+    local: Branches
     """The collection restricted to local branches (when flag is BranchType.ALL)."""
 
-    remote: 'Branches'
+    remote: Branches
     """The collection restricted to remote-tracking branches (when flag is BranchType.ALL)."""
 
     def __init__(
@@ -135,7 +135,7 @@ class Branches:
             or self._repository.descendant_of(branch_direct.target, self._commit)
         )
 
-    def with_commit(self, commit: Commit | Oid | str | None) -> 'Branches':
+    def with_commit(self, commit: Commit | Oid | str | None) -> Branches:
         """Return a collection filtered to branches at or descending from a commit.
 
         Parameters:

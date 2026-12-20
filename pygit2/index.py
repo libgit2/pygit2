@@ -24,7 +24,7 @@
 # Boston, MA 02110-1301, USA.
 
 import typing
-import warnings
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from os import PathLike
 
@@ -120,7 +120,7 @@ class Index:
 
         return IndexEntry._from_c(centry)
 
-    def __iter__(self) -> typing.Iterator['IndexEntry']:
+    def __iter__(self) -> Iterator['IndexEntry']:
         """Iterate over the entries in the index."""
         return GenericIterator(self)
 
@@ -207,7 +207,7 @@ class Index:
         err = C.git_index_remove_directory(self._index, encode_fs_path(path), level)
         check_error(err, io=True)
 
-    def remove_all(self, pathspecs: typing.Sequence[str | PathLike[str]]) -> None:
+    def remove_all(self, pathspecs: Sequence[str | PathLike[str]]) -> None:
         """Remove all index entries matching pathspecs."""
         with StrArray(pathspecs) as arr:
             err = C.git_index_remove_all(self._index, arr.ptr, ffi.NULL, ffi.NULL)
@@ -464,12 +464,6 @@ class IndexEntry:
         self.path = path
         self.id = object_id
         self.mode = mode
-
-    @property
-    def oid(self) -> Oid:
-        """Deprecated alias for id; use id instead."""
-        warnings.warn('Use entry.id', DeprecationWarning)
-        return self.id
 
     def __str__(self):
         return f'<path={self.path} id={self.id} mode={self.mode}>'

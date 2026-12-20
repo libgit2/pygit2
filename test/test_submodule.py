@@ -149,14 +149,14 @@ def test_set_url(repo: Repository) -> None:
     s.url = new_url
     assert new_url == repo.submodules[SUBM_PATH].url
     # Ensure .gitmodules has been correctly altered
-    with open(Path(repo.workdir, '.gitmodules'), 'r') as fd:
+    with open(Path(repo.workdir, '.gitmodules')) as fd:
         modules = fd.read()
     assert new_url in modules
 
 
 def test_missing_url(repo: Repository) -> None:
     # Remove "url" from .gitmodules
-    with open(Path(repo.workdir, '.gitmodules'), 'wt') as f:
+    with open(Path(repo.workdir, '.gitmodules'), 'w') as f:
         f.write('[submodule "TestGitRepository"]\n')
         f.write('\tpath = TestGitRepository\n')
     s = repo.submodules[SUBM_PATH]
@@ -311,7 +311,7 @@ def test_submodule_status(repo: Repository) -> None:
     sm_repo.checkout('refs/heads/master')
 
     # Touch some file in the submodule's workdir (WD_WD_MODIFIED)
-    with open(Path(repo.workdir, SUBM_PATH, 'master.txt'), 'wt') as f:
+    with open(Path(repo.workdir, SUBM_PATH, 'master.txt'), 'w') as f:
         f.write('modifying master.txt')
     assert (
         repo.submodules.status(SUBM_PATH)
@@ -319,7 +319,7 @@ def test_submodule_status(repo: Repository) -> None:
     )
 
     # Add an untracked file in the submodule's workdir (WD_UNTRACKED)
-    with open(Path(repo.workdir, SUBM_PATH, 'some_untracked_file.txt'), 'wt') as f:
+    with open(Path(repo.workdir, SUBM_PATH, 'some_untracked_file.txt'), 'w') as f:
         f.write('hi')
     assert (
         repo.submodules.status(SUBM_PATH)
@@ -355,7 +355,7 @@ def test_submodule_reload(repo: Repository) -> None:
     assert sm.url == 'https://github.com/libgit2/TestGitRepository'
 
     # Doctor the config file outside of libgit2
-    with open(Path(repo.workdir, '.gitmodules'), 'wt') as f:
+    with open(Path(repo.workdir, '.gitmodules'), 'w') as f:
         f.write('[submodule "TestGitRepository"]\n')
         f.write('\tpath = TestGitRepository\n')
         f.write('\turl = https://github.com/libgit2/pygit2\n')

@@ -27,7 +27,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Iterator
 from pathlib import Path
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING
 
 from ._pygit2 import Oid
 from .callbacks import RemoteCallbacks, git_fetch_options
@@ -52,10 +52,10 @@ class Submodule:
     """
 
     _repo: BaseRepository
-    _subm: 'GitSubmoduleC'
+    _subm: GitSubmoduleC
 
     @classmethod
-    def _from_c(cls, repo: BaseRepository, cptr: 'GitSubmoduleC') -> 'Submodule':
+    def _from_c(cls, repo: BaseRepository, cptr: GitSubmoduleC) -> Submodule:
         subm = cls.__new__(cls)
 
         subm._repo = repo
@@ -91,7 +91,7 @@ class Submodule:
     def update(
         self,
         init: bool = False,
-        callbacks: Optional[RemoteCallbacks] = None,
+        callbacks: RemoteCallbacks | None = None,
         depth: int = 0,
     ) -> None:
         """
@@ -229,7 +229,7 @@ class SubmoduleCollection:
         url: str,
         path: str,
         link: bool = True,
-        callbacks: Optional[RemoteCallbacks] = None,
+        callbacks: RemoteCallbacks | None = None,
         depth: int = 0,
     ) -> Submodule:
         """
@@ -290,7 +290,7 @@ class SubmoduleCollection:
         return submodule_instance
 
     def init(
-        self, submodules: Optional[Iterable[str]] = None, overwrite: bool = False
+        self, submodules: Iterable[str] | None = None, overwrite: bool = False
     ) -> None:
         """
         Initialize submodules in the repository. Just like "git submodule init",
@@ -315,9 +315,9 @@ class SubmoduleCollection:
 
     def update(
         self,
-        submodules: Optional[Iterable[str]] = None,
+        submodules: Iterable[str] | None = None,
         init: bool = False,
-        callbacks: Optional[RemoteCallbacks] = None,
+        callbacks: RemoteCallbacks | None = None,
         depth: int = 0,
     ) -> None:
         """

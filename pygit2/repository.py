@@ -31,7 +31,7 @@ from os import fspath
 from pathlib import Path
 from string import hexdigits
 from time import time
-from typing import TYPE_CHECKING, Literal, Optional, overload
+from typing import TYPE_CHECKING, overload
 
 # Import from pygit2
 from ._pygit2 import (
@@ -141,12 +141,18 @@ class BaseRepository(_Repository):
         ffi.buffer(repo_cptr)[:] = self._pointer[:]
         self._repo = repo_cptr[0]
 
-    # Backwards compatible ODB access
-    def read(self, oid: Oid | str) -> tuple[int, bytes]:
-        """read(oid) -> type, data, size
+    def read(self, oid: Oid | str) -> tuple[ObjectType, bytes]:
+        """read(oid) -> type, data
 
         Read raw object data from the repository.
+
+        Deprecated: use `Repository.odb.read` instead.
         """
+        warnings.warn(
+            'Repository.read is deprecated, use Repository.odb.read instead',
+            DeprecationWarning,
+            stacklevel=2,
+        )
         return self.odb.read(oid)
 
     def write(self, type: int, data: bytes | str) -> Oid:
@@ -154,7 +160,15 @@ class BaseRepository(_Repository):
 
         Write raw object data into the repository. First arg is the object
         type, the second one a buffer with data. Return the Oid of the created
-        object."""
+        object.
+
+        Deprecated: use `Repository.odb.write` instead.
+        """
+        warnings.warn(
+            'Repository.write is deprecated, use Repository.odb.write instead',
+            DeprecationWarning,
+            stacklevel=2,
+        )
         return self.odb.write(type, data)
 
     def pack(
@@ -278,7 +292,7 @@ class BaseRepository(_Repository):
     #
     # Mapping interface
     #
-    def get(self, key: Oid | str, default: Optional[Commit] = None) -> None | Object:
+    def get(self, key: Oid | str, default: Commit | None = None) -> None | Object:
         value = self.git_object_lookup_prefix(key)
         return value if (value is not None) else default
 
@@ -815,36 +829,15 @@ class BaseRepository(_Repository):
 
         return opts
 
-    @overload
     def merge_file_from_index(
         self,
         ancestor: 'IndexEntry | None',
         ours: 'IndexEntry | None',
         theirs: 'IndexEntry | None',
-        use_deprecated: Literal[True],
-    ) -> str: ...
-
-    @overload
-    def merge_file_from_index(
-        self,
-        ancestor: 'IndexEntry | None',
-        ours: 'IndexEntry | None',
-        theirs: 'IndexEntry | None',
-        use_deprecated: Literal[False] = False,
-    ) -> MergeFileResult: ...
-
-    def merge_file_from_index(
-        self,
-        ancestor: 'IndexEntry | None',
-        ours: 'IndexEntry | None',
-        theirs: 'IndexEntry | None',
-        use_deprecated: bool = False,
-    ) -> 'MergeFileResult | str':
+    ) -> MergeFileResult:
         """Merge files from index.
 
-        Returns: An instance of MergeFileResult by default.
-        If use_deprecated==True then it returns a string with the content of
-        the file containing possible conflicts.
+        Returns: An instance of MergeFileResult.
 
         ancestor
             The index entry which will be used as a common
@@ -853,10 +846,6 @@ class BaseRepository(_Repository):
             The index entry to take as "ours" or base.
         theirs
             The index entry which will be merged into "ours"
-        use_deprecated
-            This controls what will be returned. If use_deprecated==False (default),
-            an instance of MergeFileResult will be returned.
-            A string with the contents of the file will be returned otherwise.
         """
         cmergeresult = ffi.new('git_merge_file_result *')
 
@@ -877,16 +866,6 @@ class BaseRepository(_Repository):
         C.git_merge_file_result_free(cmergeresult)
 
         assert mergeFileResult is not None
-
-        if use_deprecated:
-            warnings.warn(
-                'Getting an str from Repository.merge_file_from_index is deprecated. '
-                'The method will later return an instance of MergeFileResult by default, instead. '
-                'Check parameter use_deprecated.',
-                DeprecationWarning,
-            )
-            return mergeFileResult.contents if mergeFileResult else ''
-
         return mergeFileResult
 
     def merge_commits(
@@ -1432,7 +1411,7 @@ class BaseRepository(_Repository):
 
         try:
             format_options = ffi.new('git_describe_format_options *')
-            C.git_describe_init_format_options(
+            C.git_describe_format_options_init(
                 format_options, C.GIT_DESCRIBE_FORMAT_OPTIONS_VERSION
             )
 
@@ -1801,7 +1780,7 @@ class BaseRepository(_Repository):
     # Identity for reference operations
     #
     @property
-    def ident(self) -> tuple[Optional[str], Optional[str]]:
+    def ident(self) -> tuple[str | None, str | None]:
         cname = ffi.new('char **')
         cemail = ffi.new('char **')
 
@@ -1810,7 +1789,7 @@ class BaseRepository(_Repository):
 
         return (decode_string(cname[0]), decode_string(cemail[0]))
 
-    def set_ident(self, name: Optional[str], email: Optional[str]) -> None:
+    def set_ident(self, name: str | None, email: str | None) -> None:
         """Set the identity to be used for reference operations.
 
         Updates to some references also append data to their
@@ -1937,11 +1916,11 @@ class BaseRepository(_Repository):
         # Note: the pointers are all initialized to NULL by default.
         coid = ffi.new('git_oid *')
         commit_cptr = ffi.new('git_commit **')
-        refname_cstr: 'ArrayC[char]' | 'ffi.NULL_TYPE' = ffi.NULL
+        refname_cstr: ArrayC[char] | ffi.NULL_TYPE = ffi.NULL
         author_cptr = ffi.new('git_signature **')
         committer_cptr = ffi.new('git_signature **')
-        message_cstr: 'ArrayC[char]' | 'ffi.NULL_TYPE' = ffi.NULL
-        encoding_cstr: 'ArrayC[char]' | 'ffi.NULL_TYPE' = ffi.NULL
+        message_cstr: ArrayC[char] | ffi.NULL_TYPE = ffi.NULL
+        encoding_cstr: ArrayC[char] | ffi.NULL_TYPE = ffi.NULL
         tree_cptr = ffi.new('git_tree **')
 
         # Get commit as pointer to git_commit.

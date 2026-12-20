@@ -73,19 +73,19 @@ def test_set_head(barerepo: Repository) -> None:
 
 def test_read(barerepo: Repository) -> None:
     with pytest.raises(TypeError):
-        barerepo.read(123)  # type: ignore
-    utils.assertRaisesWithArg(KeyError, '1' * 40, barerepo.read, '1' * 40)
+        barerepo.odb.read(123)  # type: ignore
+    utils.assertRaisesWithArg(KeyError, '1' * 40, barerepo.odb.read, '1' * 40)
 
-    ab = barerepo.read(BLOB_OID)
-    a = barerepo.read(BLOB_HEX)
+    ab = barerepo.odb.read(BLOB_OID)
+    a = barerepo.odb.read(BLOB_HEX)
     assert ab == a
     assert (ObjectType.BLOB, b'a contents\n') == a
 
-    a2 = barerepo.read('7f129fd57e31e935c6d60a0c794efe4e6927664b')
+    a2 = barerepo.odb.read('7f129fd57e31e935c6d60a0c794efe4e6927664b')
     assert (ObjectType.BLOB, b'a contents 2\n') == a2
 
     a_hex_prefix = BLOB_HEX[:4]
-    a3 = barerepo.read(a_hex_prefix)
+    a3 = barerepo.odb.read(a_hex_prefix)
     assert (ObjectType.BLOB, b'a contents\n') == a3
 
 
@@ -93,9 +93,9 @@ def test_write(barerepo: Repository) -> None:
     data = b'hello world'
     # invalid object type
     with pytest.raises(ValueError):
-        barerepo.write(ObjectType.ANY, data)
+        barerepo.odb.write(ObjectType.ANY, data)
 
-    oid = barerepo.write(ObjectType.BLOB, data)
+    oid = barerepo.odb.write(ObjectType.BLOB, data)
     assert type(oid) is pygit2.Oid
 
 
