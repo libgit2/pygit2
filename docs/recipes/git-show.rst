@@ -31,7 +31,13 @@ Show SHA hash
 Show diff
 ======================================================================
 
-    >>> diff = repo.diff(commit.parents[0], commit)
+Diff against the first parent. A root commit has no parents, so diff
+its tree against an empty tree:
+
+    >>> if commit.parents:
+    ...     diff = repo.diff(commit.parents[0], commit)
+    ... else:
+    ...     diff = commit.tree.diff_to_tree(swap=True)
 
 ======================================================================
 Show all files in commit
