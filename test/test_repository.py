@@ -784,6 +784,17 @@ def test_repository_init(barerepo_path: tuple[Repository, Path]) -> None:
     pygit2.Repository(str(path))
     pygit2.Repository(bytes(path))
 
+    class StrPathLike:
+        def __fspath__(self) -> str:
+            return str(path)
+
+    class BytesPathLike:
+        def __fspath__(self) -> bytes:
+            return bytes(path)
+
+    assert Repository(StrPathLike()).path == barerepo.path
+    assert Repository(BytesPathLike()).path == barerepo.path
+
 
 def test_clone_repository(barerepo: Repository, tmp_path: Path) -> None:
     assert barerepo.is_bare

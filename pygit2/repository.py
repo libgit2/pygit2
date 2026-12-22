@@ -84,6 +84,7 @@ from .remotes import RemoteCollection
 from .submodules import SubmoduleCollection
 from .transaction import ReferenceTransaction
 from .utils import (
+    PathStrOrBytes,
     StrArray,
     decode_fs_path,
     decode_string,
@@ -1997,7 +1998,7 @@ class BaseRepository(_Repository):
 class Repository(BaseRepository):
     def __init__(
         self,
-        path: str | bytes | None | Path = None,
+        path: PathStrOrBytes | None = None,
         flags: RepositoryOpenFlag = RepositoryOpenFlag.DEFAULT,
     ):
         """
@@ -2012,7 +2013,7 @@ class Repository(BaseRepository):
 
         Parameters:
 
-        path : str
+        path : str | bytes | os.PathLike[str] | os.PathLike[bytes] | None
         The path to open - if not provided, the repository will have no backend.
 
         flags : enums.RepositoryOpenFlag
