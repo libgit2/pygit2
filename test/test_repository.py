@@ -1102,6 +1102,20 @@ def test_repository_hashfile(testrepo: Repository) -> None:
     h = testrepo.hashfile(str(absolute_path_str))
     assert h == original_hash
 
+    # Test path-like objects
+    class StrPathLike:
+        def __fspath__(self) -> str:
+            return 'hello.txt'
+
+    class BytesPathLike:
+        def __fspath__(self) -> bytes:
+            return b'hello.txt'
+
+    h = testrepo.hashfile(StrPathLike())
+    assert h == original_hash
+    h = testrepo.hashfile(BytesPathLike())
+    assert h == original_hash
+
     # Test missing path
     with pytest.raises(KeyError):
         testrepo.hashfile('missing-file')
@@ -1114,21 +1128,21 @@ def test_repository_hashfile(testrepo: Repository) -> None:
 def test_repository_hashfile_filter(testrepo: Repository) -> None:
     original_hash = testrepo.index['hello.txt'].id
 
-    with open(Path(testrepo.workdir, 'hello.txt'), 'rb') as f:
-        original_text = f.read()
+    with open(Path(testrepo.workdir, 'hello.txt'), 'rb') as fin:
+        original_text = fin.read()
 
     crlf_data = original_text.replace(b'\n', b'\r\n')
     crlf_hash = utils.gen_blob_sha1(crlf_data)
     assert crlf_hash != original_hash
 
     # Write hellocrlf.txt as a copy of hello.txt with CRLF line endings
-    with open(Path(testrepo.workdir, 'hellocrlf.txt'), 'wb') as f:
-        f.write(crlf_data)
+    with open(Path(testrepo.workdir, 'hellocrlf.txt'), 'wb') as fout:
+        fout.write(crlf_data)
 
     # Set up a CRLF filter
     testrepo.config['core.autocrlf'] = True
-    with open(Path(testrepo.workdir, '.gitattributes'), 'w') as f:
-        f.write('*.txt text\n*.bin binary\n\n')
+    with open(Path(testrepo.workdir, '.gitattributes'), 'w') as fattr:
+        fattr.write('*.txt text\n*.bin binary\n\n')
 
     # By default, hellocrlf.txt should have the same hash as the original,
     # due to core.autocrlf=True
@@ -1148,6 +1162,14 @@ def test_repository_hashfile_filter(testrepo: Repository) -> None:
 
     # Bypass filters via .gitattributes
     h = testrepo.hashfile('hellocrlf.txt', as_path='foobar.bin')
+    assert h == crlf_hash
+
+    # Bypass filters with a path-like as_path
+    class AsPathLike:
+        def __fspath__(self) -> str:
+            return 'foobar.bin'
+
+    h = testrepo.hashfile('hellocrlf.txt', as_path=AsPathLike())
     assert h == crlf_hash
 
     # If core.safecrlf=fail, hashing a non-CRLF file will fail

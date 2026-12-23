@@ -28,7 +28,6 @@ import warnings
 from collections.abc import Callable, Iterator
 from io import BytesIO
 from os import fspath
-from pathlib import Path
 from string import hexdigits
 from time import time
 from typing import TYPE_CHECKING, overload
@@ -174,7 +173,7 @@ class BaseRepository(_Repository):
 
     def pack(
         self,
-        path: str | Path | None = None,
+        path: PathStrOrBytes | None = None,
         pack_delegate: Callable[[PackBuilder], None] | None = None,
         n_threads: int | None = None,
     ) -> int:
@@ -185,7 +184,7 @@ class BaseRepository(_Repository):
 
         Parameters:
 
-        path
+        path : str | bytes | os.PathLike[str] | os.PathLike[bytes] | None
             The path to which the `.pack` and `.idx` files should be written. `None` will write to the default location.
 
         pack_delegate
@@ -211,9 +210,9 @@ class BaseRepository(_Repository):
 
     def hashfile(
         self,
-        path: str,
+        path: PathStrOrBytes,
         object_type: ObjectType = ObjectType.BLOB,
-        as_path: str | None = None,
+        as_path: PathStrOrBytes | None = None,
     ) -> Oid:
         """Calculate the hash of a file using repository filtering rules.
 
@@ -230,7 +229,7 @@ class BaseRepository(_Repository):
 
         Parameters:
 
-        path
+        path : str | bytes | os.PathLike[str] | os.PathLike[bytes]
             Path to file on disk whose contents should be hashed. This may be
             an absolute path or a relative path, in which case it will be treated
             as a path within the working directory.
@@ -238,7 +237,7 @@ class BaseRepository(_Repository):
         object_type
             The object type to hash (e.g. enums.ObjectType.BLOB)
 
-        as_path
+        as_path : str | bytes | os.PathLike[str] | os.PathLike[bytes] | None
             The path to use to look up filtering rules. If this is an empty string
             then no filters will be applied when calculating the hash.
             If this is `None` and the `path` parameter is a file within the
@@ -263,7 +262,7 @@ class BaseRepository(_Repository):
         return oid
 
     def load_filter_list(
-        self, path: str, mode: FilterMode = FilterMode.TO_ODB
+        self, path: PathStrOrBytes, mode: FilterMode = FilterMode.TO_ODB
     ) -> FilterList | None:
         """
         Load the filter list for a given path.
@@ -271,7 +270,7 @@ class BaseRepository(_Repository):
 
         Parameters:
 
-        path
+        path : str | bytes | os.PathLike[str] | os.PathLike[bytes]
             Relative path of the file to be filtered
 
         mode
@@ -722,7 +721,7 @@ class BaseRepository(_Repository):
     #
     def blame(
         self,
-        path: str,
+        path: PathStrOrBytes,
         flags: BlameFlag = BlameFlag.NORMAL,
         min_match_characters: int | None = None,
         newest_commit: Oid | str | None = None,
@@ -735,7 +734,7 @@ class BaseRepository(_Repository):
 
         Parameters:
 
-        path
+        path : str | bytes | os.PathLike[str] | os.PathLike[bytes]
             Path to the file to blame.
 
         flags
@@ -1712,7 +1711,7 @@ class BaseRepository(_Repository):
     #
     def get_attr(
         self,
-        path: str | bytes | Path,
+        path: PathStrOrBytes,
         name: str | bytes,
         flags: AttrCheck = AttrCheck.FILE_THEN_INDEX,
         commit: Oid | str | None = None,
@@ -1725,7 +1724,7 @@ class BaseRepository(_Repository):
 
         Parameters:
 
-        path
+        path : str | bytes | os.PathLike[str] | os.PathLike[bytes]
             The path of the file to look up attributes for, relative to the
             workdir root.
 

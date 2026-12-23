@@ -23,13 +23,12 @@
 # the Free Software Foundation, 51 Franklin Street, Fifth Floor,
 # Boston, MA 02110-1301, USA.
 
-from os import PathLike
 from typing import TYPE_CHECKING
 
 # Import from pygit2
 from .errors import check_error
 from .ffi import C, ffi
-from .utils import encode_fs_path
+from .utils import PathStrOrBytes, encode_fs_path
 
 if TYPE_CHECKING:
     from pygit2 import Oid, Repository
@@ -110,12 +109,12 @@ class PackBuilder:
         """
         return C.git_packbuilder_set_threads(self._packbuilder, n_threads)
 
-    def write(self, path: str | bytes | PathLike[str] | None = None) -> None:
+    def write(self, path: PathStrOrBytes | None = None) -> None:
         """Write the queued objects to a packfile and index.
 
         Parameters:
 
-        path : str | bytes | PathLike[str] | None
+        path : str | bytes | os.PathLike[str] | os.PathLike[bytes] | None
             Directory where the .pack and .idx files will be written. If
             None, writes to the repository's objects/pack directory.
         """

@@ -48,3 +48,14 @@ def test_no_attr_aspath(testrepo: Repository) -> None:
         print('*.py  text\n', file=f)
 
     assert testrepo.get_attr(Path('file.py'), 'text')
+
+    class StrPathLike:
+        def __fspath__(self) -> str:
+            return 'file.py'
+
+    class BytesPathLike:
+        def __fspath__(self) -> bytes:
+            return b'file.py'
+
+    assert testrepo.get_attr(StrPathLike(), 'text')
+    assert testrepo.get_attr(BytesPathLike(), 'text')

@@ -65,6 +65,16 @@ def test_blame_index(testrepo: Repository) -> None:
 
     assert len(blame) == 3
 
+
+def test_blame_pathlike(testrepo: Repository) -> None:
+    class StrPathLike:
+        def __fspath__(self) -> str:
+            return PATH
+
+    blame = testrepo.blame(StrPathLike())
+
+    assert len(blame) == 3
+
     for i, hunk in enumerate(blame):
         assert hunk.lines_in_hunk == 1
         assert HUNKS[i][0] == hunk.final_commit_id

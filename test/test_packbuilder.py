@@ -70,6 +70,33 @@ def test_repo_pack(testrepo: Repository, tmp_path: Path) -> None:
     confirm_same_repo_after_packing(testrepo, tmp_path, None)
 
 
+def test_pack_pathlike(testrepo: Repository, tmp_path: Path) -> None:
+    pack_path = tmp_path / 'pack'
+    pack_path.mkdir()
+    other_path = tmp_path / 'other'
+    other_path.mkdir()
+
+    class StrPathLike:
+        def __fspath__(self) -> str:
+            return str(pack_path)
+
+    class BytesPathLike:
+        def __fspath__(self) -> bytes:
+            return bytes(other_path)
+
+    # Repository.pack
+    written_objects = testrepo.pack(StrPathLike())
+    assert written_objects == len([obj for obj in testrepo])
+    assert len(list(pack_path.iterdir())) == 2  # .pack and .idx
+
+    # PackBuilder.write
+    builder = PackBuilder(testrepo)
+    assert isinstance(testrepo.head.target, Oid)
+    builder.add_recur(testrepo.head.target)
+    builder.write(BytesPathLike())
+    assert len(list(other_path.iterdir())) == 2  # .pack and .idx
+
+
 def test_pack_with_delegate(testrepo: Repository, tmp_path: Path) -> None:
     # loop through all branches and add each commit to the packbuilder
     def pack_delegate(pb: PackBuilder) -> None:

@@ -146,6 +146,13 @@ def test_filterlist_none(testrepo: Repository) -> None:
     fl = testrepo.load_filter_list('hello.txt')
     assert fl is None
 
+    class StrPathLike:
+        def __fspath__(self) -> str:
+            return 'hello.txt'
+
+    fl = testrepo.load_filter_list(StrPathLike())
+    assert fl is None
+
 
 def test_filterlist_apply_to_buffer_crlf_clean(testrepo: Repository) -> None:
     testrepo.config['core.autocrlf'] = True
