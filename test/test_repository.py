@@ -288,6 +288,14 @@ def test_checkout_alternative_dir(testrepo: Repository) -> None:
     assert not len(list(extra_dir.iterdir())) == 0
 
 
+def test_checkout_paths_none(testrepo: Repository) -> None:
+    # None means no paths, as in checkout_tree()
+    testrepo.checkout('refs/heads/i18n', strategy=CheckoutStrategy.FORCE, paths=None)
+    assert testrepo.head.name == 'refs/heads/i18n'
+    assert 'new' in testrepo.index
+    assert 'new' not in testrepo.status()
+
+
 def test_checkout_paths(testrepo: Repository) -> None:
     ref_i18n = testrepo.lookup_reference('refs/heads/i18n')
     ref_master = testrepo.lookup_reference('refs/heads/master')

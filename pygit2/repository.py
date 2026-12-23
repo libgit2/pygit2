@@ -528,7 +528,7 @@ class BaseRepository(_Repository):
         treeish = self[oid]
         self.checkout_tree(treeish, **kwargs)
 
-        if 'paths' not in kwargs:
+        if kwargs.get('paths') is None:
             self.set_head(refname)
 
     #
