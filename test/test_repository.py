@@ -231,6 +231,27 @@ def test_checkout_branch(testrepo: Repository) -> None:
     assert 'bye.txt' not in testrepo.status()
 
 
+def test_checkout_outdated_reference(testrepo: Repository) -> None:
+    master = testrepo.lookup_reference('refs/heads/master')
+
+    # move the branch after the reference was looked up
+    path = Path(testrepo.workdir) / 'hello.txt'
+    path.write_text('new content')
+    testrepo.index.add('hello.txt')
+    testrepo.index.write()
+    sig = pygit2.Signature('me', 'me@example.com')
+    commit_id = testrepo.create_commit(
+        'HEAD', sig, sig, 'message', testrepo.index.write_tree(), [master.target]
+    )
+    testrepo.checkout('refs/heads/i18n', strategy=CheckoutStrategy.FORCE)
+    assert path.read_text() != 'new content'
+
+    testrepo.checkout(master)
+    assert testrepo.head.target == commit_id
+    assert path.read_text() == 'new content'
+    assert testrepo.status() == {}
+
+
 def test_checkout_index(testrepo: Repository) -> None:
     # some changes to working dir
     with (Path(testrepo.workdir) / 'hello.txt').open('w') as f:

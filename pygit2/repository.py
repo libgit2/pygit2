@@ -520,11 +520,10 @@ class BaseRepository(_Repository):
 
         # Case 3: Reference
         if isinstance(refname, Reference):
-            reference = refname
             refname = refname.name
-        else:
-            reference = self.lookup_reference(refname)
 
+        # Look up a Reference object again, it may be older than the last commit
+        reference = self.lookup_reference(refname)
         oid = reference.resolve().target
         treeish = self[oid]
         self.checkout_tree(treeish, **kwargs)
