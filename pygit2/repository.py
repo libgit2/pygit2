@@ -1884,10 +1884,14 @@ class BaseRepository(_Repository):
         commit : Commit, Oid, or str
             The commit to amend.
 
-        refname : Reference or str
+        refname : Reference, str, or None
             If not `None`, name of the reference that will be updated to point
             to the newly rewritten commit. Use "HEAD" to update the HEAD of the
             current branch and make it point to the rewritten commit.
+            If a `Reference` object is passed, only the repository reference is
+            updated; the object itself retains its previous target. Look it up
+            again using `repo.lookup_reference(refname.name)` to read the updated
+            reference.
             If you want to amend a commit that is not currently the tip of the
             branch and then rewrite the following commits to reach a ref, pass
             this as `None` and update the rest of the commit chain and ref

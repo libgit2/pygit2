@@ -331,3 +331,5 @@ def test_amend_commit_argument_types(barerepo: Repository) -> None:
     assert ObjectType.COMMIT == amended_commit.type
     assert amended_oid != COMMIT_SHA_TO_AMEND
     assert repo.head.target == amended_oid
+    assert alt_refname.target == Oid(hex=COMMIT_SHA_TO_AMEND)
+    assert repo.lookup_reference(alt_refname.name).target == amended_oid
