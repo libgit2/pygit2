@@ -99,7 +99,7 @@ extern PyTypeObject FilterSourceType;
 
 
 PyDoc_STRVAR(discover_repository__doc__,
-  "discover_repository(path: str | bytes | os.PathLike, across_fs: bool = False[, ceiling_dirs: str | bytes | os.PathLike]) -> str\n"
+  "discover_repository(path: str | bytes | os.PathLike, across_fs: bool = False[, ceiling_dirs: str | bytes | os.PathLike]) -> str | None\n"
   "\n"
   "Look for a git repository and return its path. If not found returns None.");
 

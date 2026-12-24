@@ -151,13 +151,15 @@ def test_pathlike_arguments(
     odb = Odb()
     odb.add_disk_alternate(StrPathLike(testrepo.path + 'objects'))
     assert testrepo.head.target in odb
-    with pytest.raises(TypeError):
+    # PyPy's PyUnicode_EncodeFSDefault raises AttributeError instead
+    bytes_error = (TypeError, AttributeError)
+    with pytest.raises(bytes_error):
         testrepo.create_blob_fromdisk(BytesPathLike(hello))  # type: ignore[arg-type]
-    with pytest.raises(TypeError):
+    with pytest.raises(bytes_error):
         testrepo.create_blob_fromworkdir(BytesPathLike('hello.txt'))  # type: ignore[arg-type]
-    with pytest.raises(TypeError):
+    with pytest.raises(bytes_error):
         testrepo.status_file(BytesPathLike('hello.txt'))  # type: ignore[arg-type]
-    with pytest.raises(TypeError):
+    with pytest.raises(bytes_error):
         odb.add_disk_alternate(BytesPathLike(testrepo.path + 'objects'))  # type: ignore[arg-type]
 
 
