@@ -38,6 +38,11 @@
 #error You need a compatible libgit2 version (2.0.x)
 #endif
 
+#if defined(_MSC_VER)
+/* libgit2 2.0's refdb_backend.h uses mode_t without defining it on MSVC */
+typedef unsigned short mode_t;
+#endif
+
 /*
  * Python objects
  *
