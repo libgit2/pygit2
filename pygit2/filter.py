@@ -32,7 +32,7 @@ from typing import TYPE_CHECKING
 from ._pygit2 import Blob, FilterSource
 from .errors import check_error
 from .ffi import C, ffi
-from .utils import encode_fs_path, encode_string
+from .utils import PathStrOrBytes, encode_fs_path, encode_string
 
 if TYPE_CHECKING:
     from ._libgit2.ffi import GitFilterListC
@@ -181,7 +181,7 @@ class FilterList:
         finally:
             C.git_buf_dispose(buf)
 
-    def apply_to_file(self, repo: BaseRepository, path: str) -> bytes:
+    def apply_to_file(self, repo: BaseRepository, path: PathStrOrBytes) -> bytes:
         """
         Apply a filter list to the contents of a file on disk.
         Return the filtered contents.
