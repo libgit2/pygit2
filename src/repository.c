@@ -942,7 +942,7 @@ Repository_create_blob(Repository *self, PyObject *args)
 
 
 PyDoc_STRVAR(Repository_create_blob_fromworkdir__doc__,
-    "create_blob_fromworkdir(path: str) -> Oid\n"
+    "create_blob_fromworkdir(path: str | os.PathLike) -> Oid\n"
     "\n"
     "Create a new blob from a file within the working directory. The given\n"
     "path must be relative to the working directory, if it is not an error\n"
@@ -968,7 +968,7 @@ Repository_create_blob_fromworkdir(Repository *self, PyObject *value)
 
 
 PyDoc_STRVAR(Repository_create_blob_fromdisk__doc__,
-    "create_blob_fromdisk(path: str) -> Oid\n"
+    "create_blob_fromdisk(path: str | os.PathLike) -> Oid\n"
     "\n"
     "Create a new blob from a file anywhere (no working directory check).");
 
@@ -1899,7 +1899,7 @@ error:
 
 
 PyDoc_STRVAR(Repository_status_file__doc__,
-  "status_file(path: str) -> enums.FileStatus\n"
+  "status_file(path: str | os.PathLike) -> enums.FileStatus\n"
   "\n"
   "Returns the status of the given file path.");
 
@@ -2222,7 +2222,7 @@ Repository_expand_id(Repository *self, PyObject *py_hex)
 }
 
 PyDoc_STRVAR(Repository_add_worktree__doc__,
-    "add_worktree(name: str, path: str | bytes[, ref: Reference]) -> Worktree\n"
+    "add_worktree(name: str, path: str | bytes | os.PathLike[, ref: Reference]) -> Worktree\n"
     "\n"
     "Create a new worktree for this repository. If ref is specified, no new \
     branch will be created and the provided ref will be checked out instead.");

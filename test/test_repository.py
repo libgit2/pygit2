@@ -112,14 +112,14 @@ def test_pathlike_arguments(
     (path / '.gitattributes').write_text('*.txt text eol=crlf\n')
     filters = testrepo.load_filter_list('hello.txt')
     assert filters is not None
+    sub = path / 'sub'
+    sub.mkdir()
 
     # These take str or bytes path-likes
     for cls in (StrPathLike, BytesPathLike):
         assert pygit2.discover_repository(cls(str(path))) == testrepo.path
-        ceiling = cls(str(path.parent))
-        assert pygit2.discover_repository(cls(str(path)), False, ceiling) == (
-            testrepo.path
-        )
+        assert pygit2.discover_repository(cls(str(sub))) == testrepo.path
+        assert pygit2.discover_repository(cls(str(sub)), False, cls(str(path))) is None
         assert pygit2.init_file_backend(cls(str(path))) is not None
         assert pygit2.hashfile(cls(hello)) == pygit2.hashfile(hello)
         assert filters.apply_to_file(testrepo, cls('hello.txt')) == (
