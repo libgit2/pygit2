@@ -95,7 +95,7 @@ pgit_odb_backend_read_prefix(git_oid *oid_out, void **ptr, size_t *sz, git_objec
                              git_odb_backend *_be, const git_oid *short_id, size_t len)
 {
     // short_id to hex
-    char short_id_hex[GIT_OID_HEXSZ];
+    char short_id_hex[GIT_OID_SHA1_HEXSIZE];
     git_oid_nfmt(short_id_hex, len, short_id);
 
     // Call callback
@@ -221,7 +221,7 @@ pgit_odb_backend_exists_prefix(git_oid *out, git_odb_backend *_be,
                                const git_oid *short_id, size_t len)
 {
     // short_id to hex
-    char short_id_hex[GIT_OID_HEXSZ];
+    char short_id_hex[GIT_OID_SHA1_HEXSIZE];
     git_oid_nfmt(short_id_hex, len, short_id);
 
     // Call callback
@@ -744,7 +744,7 @@ OdbBackendPack_init(OdbBackendPack *self, PyObject *args, PyObject *kwds)
     if (path == NULL)
         return -1;
 
-    int err = git_odb_backend_pack(&self->super.builtin.odb_backend, path);
+    int err = git_odb_backend_pack(&self->super.builtin.odb_backend, path, NULL);
     Py_DECREF(tvalue);
     if (err) {
         Error_set(err);
@@ -838,8 +838,15 @@ OdbBackendLoose_init(OdbBackendLoose *self, PyObject *args, PyObject *kwds)
     if (path == NULL)
         return -1;
 
-    int err = git_odb_backend_loose(&self->super.builtin.odb_backend, path, compression_level,
-                                    do_fsync, dir_mode, file_mode);
+    git_odb_backend_loose_options opts = GIT_ODB_BACKEND_LOOSE_OPTIONS_INIT;
+    opts.compression_level = compression_level;
+    opts.dir_mode = dir_mode;
+    opts.file_mode = file_mode;
+    opts.oid_type = GIT_OID_SHA1;
+    if (do_fsync)
+        opts.flags |= GIT_ODB_BACKEND_LOOSE_FSYNC;
+
+    int err = git_odb_backend_loose(&self->super.builtin.odb_backend, path, &opts);
     Py_DECREF(tvalue);
     if (err) {
         Error_set(err);

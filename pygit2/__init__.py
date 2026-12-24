@@ -40,9 +40,9 @@ from ._build import __version__
 from ._pygit2 import (
     GIT_FILTER_DRIVER_PRIORITY,
     GIT_OID_HEX_ZERO,
-    GIT_OID_HEXSZ,
     GIT_OID_MINPREFIXLEN,
-    GIT_OID_RAWSZ,
+    GIT_OID_SHA1_HEXSIZE,
+    GIT_OID_SHA1_SIZE,
     GIT_STASH_APPLY_DEFAULT,
     GIT_STASH_APPLY_REINSTATE_INDEX,
     GIT_STASH_DEFAULT,
@@ -50,10 +50,10 @@ from ._pygit2 import (
     GIT_STASH_INCLUDE_UNTRACKED,
     GIT_STASH_KEEP_ALL,
     GIT_STASH_KEEP_INDEX,
-    LIBGIT2_VER_MAJOR,
-    LIBGIT2_VER_MINOR,
-    LIBGIT2_VER_REVISION,
     LIBGIT2_VERSION,
+    LIBGIT2_VERSION_MAJOR,
+    LIBGIT2_VERSION_MINOR,
+    LIBGIT2_VERSION_REVISION,
     Blob,
     Branch,
     Commit,
@@ -141,7 +141,7 @@ from .transaction import ReferenceTransaction
 features = enums.Feature(C.git_libgit2_features())
 
 # libgit version tuple
-LIBGIT2_VER = (LIBGIT2_VER_MAJOR, LIBGIT2_VER_MINOR, LIBGIT2_VER_REVISION)
+LIBGIT2_VER = (LIBGIT2_VERSION_MAJOR, LIBGIT2_VERSION_MINOR, LIBGIT2_VERSION_REVISION)
 
 # Let _pygit2 cache references to Python enum types.
 # This is separate from PyInit__pygit2() to avoid a circular import.
@@ -169,7 +169,6 @@ def init_repository(
 
     - BARE (overridden by the *bare* parameter)
     - NO_REINIT
-    - NO_DOTGIT_DIR
     - MKDIR
     - MKPATH (set by default)
     - EXTERNAL_TEMPLATE
@@ -387,7 +386,6 @@ _DEPRECATED_GIT_CONSTANTS: dict[str, str] = {
     'GIT_CONFIG_LEVEL_APP': 'ConfigLevel.APP',
     'GIT_CONFIG_LEVEL_GLOBAL': 'ConfigLevel.GLOBAL',
     'GIT_CONFIG_LEVEL_LOCAL': 'ConfigLevel.LOCAL',
-    'GIT_CONFIG_LEVEL_PROGRAMDATA': 'ConfigLevel.PROGRAMDATA',
     'GIT_CONFIG_LEVEL_SYSTEM': 'ConfigLevel.SYSTEM',
     'GIT_CONFIG_LEVEL_WORKTREE': 'ConfigLevel.WORKTREE',
     'GIT_CONFIG_LEVEL_XDG': 'ConfigLevel.XDG',
@@ -489,8 +487,6 @@ _DEPRECATED_GIT_CONSTANTS: dict[str, str] = {
     'GIT_OBJECT_BLOB': 'ObjectType.BLOB',
     'GIT_OBJECT_COMMIT': 'ObjectType.COMMIT',
     'GIT_OBJECT_INVALID': 'ObjectType.INVALID',
-    'GIT_OBJECT_OFS_DELTA': 'ObjectType.OFS_DELTA',
-    'GIT_OBJECT_REF_DELTA': 'ObjectType.REF_DELTA',
     'GIT_OBJECT_TAG': 'ObjectType.TAG',
     'GIT_OBJECT_TREE': 'ObjectType.TREE',
     'GIT_REFERENCES_ALL': 'ReferenceFilter.ALL',
@@ -565,13 +561,13 @@ __all__ = (
     'annotations',
     # Low level API
     'GIT_OID_HEX_ZERO',
-    'GIT_OID_HEXSZ',
     'GIT_OID_MINPREFIXLEN',
-    'GIT_OID_RAWSZ',
-    'LIBGIT2_VER_MAJOR',
-    'LIBGIT2_VER_MINOR',
-    'LIBGIT2_VER_REVISION',
+    'GIT_OID_SHA1_HEXSIZE',
+    'GIT_OID_SHA1_SIZE',
     'LIBGIT2_VERSION',
+    'LIBGIT2_VERSION_MAJOR',
+    'LIBGIT2_VERSION_MINOR',
+    'LIBGIT2_VERSION_REVISION',
     'Object',
     'Reference',
     'AlreadyExistsError',
@@ -666,7 +662,6 @@ __all__ = (
     'GIT_CONFIG_LEVEL_APP',
     'GIT_CONFIG_LEVEL_GLOBAL',
     'GIT_CONFIG_LEVEL_LOCAL',
-    'GIT_CONFIG_LEVEL_PROGRAMDATA',
     'GIT_CONFIG_LEVEL_SYSTEM',
     'GIT_CONFIG_LEVEL_WORKTREE',
     'GIT_CONFIG_LEVEL_XDG',
@@ -769,8 +764,6 @@ __all__ = (
     'GIT_OBJECT_BLOB',
     'GIT_OBJECT_COMMIT',
     'GIT_OBJECT_INVALID',
-    'GIT_OBJECT_OFS_DELTA',
-    'GIT_OBJECT_REF_DELTA',
     'GIT_OBJECT_TAG',
     'GIT_OBJECT_TREE',
     'GIT_REFERENCES_ALL',

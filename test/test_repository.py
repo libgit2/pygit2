@@ -137,7 +137,7 @@ def test_checkout_callbacks(testrepo: Repository) -> None:
                 self.updated_paths.add(path)
 
         def checkout_progress(
-            self, path: str, completed_steps: int, total_steps: int
+            self, path: str | None, completed_steps: int, total_steps: int
         ) -> None:
             self.completed_steps = completed_steps
             self.total_steps = total_steps
@@ -148,7 +148,9 @@ def test_checkout_callbacks(testrepo: Repository) -> None:
         testrepo.checkout(ref_i18n, callbacks=callbacks)
     # make sure the callbacks caught that
     assert {'bye.txt'} == callbacks.conflicting_paths
-    assert -1 == callbacks.completed_steps  # shouldn't have done anything
+    # planning reports progress, but no checkout steps were applied
+    assert 0 == callbacks.completed_steps
+    assert 0 == callbacks.total_steps
 
     # checkout i18n with GIT_CHECKOUT_FORCE
     head_object = testrepo.head
@@ -208,6 +210,29 @@ def test_checkout_aborted_from_callbacks(testrepo: Repository) -> None:
     assert callbacks.invoked_times == 2
     assert 'new' not in head.tree
     assert b'bye world\n' == read_bye_txt()
+
+
+def test_checkout_aborted_from_progress_callback(testrepo: Repository) -> None:
+    ref_i18n = testrepo.lookup_reference('refs/heads/i18n')
+
+    class MyCheckoutCallbacks(pygit2.CheckoutCallbacks):
+        def __init__(self) -> None:
+            super().__init__()
+            self.paths: list[str | None] = []
+
+        def checkout_progress(
+            self, path: str | None, completed_steps: int, total_steps: int
+        ) -> None:
+            self.paths.append(path)
+            if completed_steps > 0:
+                raise InterruptedError('Stop the checkout!')
+
+    callbacks = MyCheckoutCallbacks()
+    with pytest.raises(InterruptedError, match='Stop the checkout!'):
+        testrepo.checkout(
+            ref_i18n, strategy=CheckoutStrategy.FORCE, callbacks=callbacks
+        )
+    assert None in callbacks.paths
 
 
 def test_checkout_branch(testrepo: Repository) -> None:
@@ -738,7 +763,7 @@ def test_git_enum_constants_deprecated() -> None:
         assert GIT_STATUS_CURRENT == FileStatus.CURRENT
 
     # Constants without an enum replacement are not deprecated
-    assert pygit2.GIT_OID_HEXSZ == 40
+    assert pygit2.GIT_OID_SHA1_HEXSIZE == 40
     assert pygit2.GIT_STASH_KEEP_INDEX == 1
 
     with pytest.raises(AttributeError):
@@ -1122,7 +1147,7 @@ def test_repository_hashfile(testrepo: Repository) -> None:
 
     # Test invalid object type
     with pytest.raises(pygit2.GitError):
-        testrepo.hashfile('hello.txt', ObjectType.OFS_DELTA)
+        testrepo.hashfile('hello.txt', ObjectType.INVALID)
 
 
 def test_repository_hashfile_filter(testrepo: Repository) -> None:

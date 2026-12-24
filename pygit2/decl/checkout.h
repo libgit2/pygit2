@@ -17,7 +17,7 @@ typedef int (*git_checkout_notify_cb)(
 	const git_diff_file *workdir,
 	void *payload);
 
-typedef void (*git_checkout_progress_cb)(
+typedef int (*git_checkout_progress_cb)(
 	const char *path,
 	size_t completed_steps,
 	size_t total_steps,
@@ -45,10 +45,7 @@ typedef struct git_checkout_options {
 
 	unsigned int notify_flags;
 	git_checkout_notify_cb notify_cb;
-	void *notify_payload;
-
 	git_checkout_progress_cb progress_cb;
-	void *progress_payload;
 
 	git_strarray paths;
 
@@ -63,7 +60,11 @@ typedef struct git_checkout_options {
 	const char *their_label;
 
 	git_checkout_perfdata_cb perfdata_cb;
+	void *notify_payload;
+	void *progress_payload;
 	void *perfdata_payload;
+	void *payload;
+	...;
 } git_checkout_options;
 
 

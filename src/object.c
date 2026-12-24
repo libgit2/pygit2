@@ -189,7 +189,7 @@ Object_read_raw(Object *self)
         return Error_set(err);
 
     const git_oid *oid = Object__id(self);
-    git_odb_object *obj = Odb_read_raw(odb, oid, GIT_OID_HEXSZ);
+    git_odb_object *obj = Odb_read_raw(odb, oid, GIT_OID_SHA1_HEXSIZE);
     git_odb_free(odb);
     if (obj == NULL)
         return NULL;
@@ -245,10 +245,9 @@ Object_hash(Object *self)
 PyObject *
 Object_repr(Object *self)
 {
-    char hex[GIT_OID_HEXSZ + 1];
+    char hex[GIT_OID_MAX_HEXSIZE + 1];
 
-    git_oid_fmt(hex, Object__id(self));
-    hex[GIT_OID_HEXSZ] = '\0';
+    git_oid_tostr(hex, sizeof(hex), Object__id(self));
 
     return PyUnicode_FromFormat("<pygit2.Object{%s:%s}>",
         git_object_type2string(Object__type(self)),

@@ -173,6 +173,7 @@ class GitBufC:
 class GitCheckoutOptionsC:
     # incomplete
     checkout_strategy: int
+    payload: Any
     ancestor_label: ArrayC[char]
     our_label: ArrayC[char]
     their_label: ArrayC[char]
@@ -257,9 +258,8 @@ class GitRepositoryInitOptionsC:
 class GitCloneOptionsC:
     # TODO: Several Anys need filling in
     repository_cb: Any
-    repository_cb_payload: Any
     remote_cb: Any
-    remote_cb_payload: Any
+    payload: Any
 
 class GitPackbuilderC:
     pass

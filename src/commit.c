@@ -206,7 +206,7 @@ Commit_tree__get__(Commit *self)
 
     int err = git_commit_tree(&tree, self->commit);
     if (err == GIT_ENOTFOUND) {
-        char tree_id[GIT_OID_HEXSZ + 1] = { 0 };
+        char tree_id[GIT_OID_SHA1_HEXSIZE + 1] = { 0 };
         git_oid_fmt(tree_id, git_commit_tree_id(self->commit));
         return PyErr_Format(GitError, "Unable to read tree %s", tree_id);
     }
@@ -258,7 +258,7 @@ Commit_parents__get__(Commit *self)
         err = git_commit_lookup(&parent, py_repo->repo, parent_oid);
         if (err < 0) {
             Py_DECREF(list);
-            return Error_set_oid(err, parent_oid, GIT_OID_HEXSZ);
+            return Error_set_oid(err, parent_oid, GIT_OID_SHA1_HEXSIZE);
         }
 
         py_parent = wrap_object((git_object*)parent, py_repo, NULL);

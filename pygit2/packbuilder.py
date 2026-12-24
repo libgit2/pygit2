@@ -28,7 +28,7 @@ from typing import TYPE_CHECKING
 # Import from pygit2
 from .errors import check_error
 from .ffi import C, ffi
-from .utils import PathStrOrBytes, encode_fs_path
+from .utils import PathStrOrBytes, encode_fs_path, oid_to_c
 
 if TYPE_CHECKING:
     from pygit2 import Oid, Repository
@@ -65,7 +65,7 @@ class PackBuilder:
     @staticmethod
     def __convert_object_to_oid(oid: 'Oid') -> 'ffi.GitOidC':
         git_oid = ffi.new('git_oid *')
-        ffi.buffer(git_oid)[:] = oid.raw[:]
+        oid_to_c(oid, git_oid)
         return git_oid
 
     def add(self, oid: 'Oid') -> None:

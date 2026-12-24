@@ -30,7 +30,7 @@ from ._pygit2 import Oid, Repository, Signature
 
 # Import from pygit2
 from .ffi import C, ffi
-from .utils import GenericIterator, decode_fs_path
+from .utils import GenericIterator, decode_fs_path, oid_from_c
 
 if TYPE_CHECKING:
     from ._libgit2.ffi import GitBlameC, GitHunkC, GitSignatureC
@@ -86,9 +86,7 @@ class BlameHunk:
     @property
     def final_commit_id(self) -> Oid:
         """The id of the commit that introduced the hunk."""
-        return Oid(
-            raw=bytes(ffi.buffer(ffi.addressof(self._hunk, 'final_commit_id'))[:])
-        )
+        return oid_from_c(ffi.addressof(self._hunk, 'final_commit_id'))
 
     @property
     def orig_start_line_number(self) -> int:
@@ -103,9 +101,7 @@ class BlameHunk:
     @property
     def orig_commit_id(self) -> Oid:
         """The id of the commit where the hunk originated."""
-        return Oid(
-            raw=bytes(ffi.buffer(ffi.addressof(self._hunk, 'orig_commit_id'))[:])
-        )
+        return oid_from_c(ffi.addressof(self._hunk, 'orig_commit_id'))
 
     @property
     def orig_path(self) -> None | str:

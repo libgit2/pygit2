@@ -1,4 +1,6 @@
-# 1.22.0 (UNRELEASED)
+# 2.0.0 (UNRELEASED)
+
+- Upgrade to libgit2 2.0.0
 
 - Add `Repository.merge_bases()`
   [#1529](https://github.com/libgit2/pygit2/pull/1529)
@@ -31,6 +33,25 @@ Breaking changes:
 
 - Remove deprecated `GIT_OPT_*` constants from `pygit2` and `pygit2.options`,
   use `pygit2.enums.Option` instead
+
+- Rename `LIBGIT2_VER_MAJOR`, `LIBGIT2_VER_MINOR` and `LIBGIT2_VER_REVISION` to
+  `LIBGIT2_VERSION_MAJOR`, `LIBGIT2_VERSION_MINOR` and
+  `LIBGIT2_VERSION_REVISION` to match libgit2
+
+- Rename `GIT_OID_RAWSZ` and `GIT_OID_HEXSZ` to `GIT_OID_SHA1_SIZE` and
+  `GIT_OID_SHA1_HEXSIZE` to match libgit2
+
+- Remove `ObjectType.OFS_DELTA` and `ObjectType.REF_DELTA` (and the deprecated
+  top-level `GIT_OBJECT_OFS_DELTA` and `GIT_OBJECT_REF_DELTA`), removed from
+  `git_object_t` in libgit2 2.0 because they are packfile entry types, not
+  object types
+
+- Remove `ConfigLevel.PROGRAMDATA` (and `GIT_CONFIG_LEVEL_PROGRAMDATA`),
+  removed from `git_config_level_t` in libgit2 2.0
+
+- Remove `RepositoryInitFlag.NO_DOTGIT_DIR`, removed from
+  `git_repository_init_flag_t` in libgit2 2.0 (passing it was a no-op; specify
+  `workdir_path` to `pygit2.init_repository()` for a separate git directory)
 
 Deprecations:
 

@@ -34,7 +34,7 @@ from .callbacks import RemoteCallbacks, git_fetch_options
 from .enums import SubmoduleIgnore, SubmoduleStatus
 from .errors import AlreadyExistsError, check_error
 from .ffi import C, ffi
-from .utils import decode_fs_path, decode_string, encode_string
+from .utils import decode_fs_path, decode_string, encode_string, oid_from_c
 
 # Need BaseRepository for type hints, but don't let it cause a circular dependency
 if TYPE_CHECKING:
@@ -181,7 +181,7 @@ class Submodule:
         head = C.git_submodule_head_id(self._subm)
         if head == ffi.NULL:
             return None
-        return Oid(raw=bytes(ffi.buffer(head.id)[:]))
+        return oid_from_c(head)
 
 
 class SubmoduleCollection:

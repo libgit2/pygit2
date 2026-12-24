@@ -8,7 +8,6 @@ int git_repository_config_snapshot(git_config **out, git_repository *repo);
 typedef enum {
 	GIT_REPOSITORY_INIT_BARE              = 1,
 	GIT_REPOSITORY_INIT_NO_REINIT         = 2,
-	GIT_REPOSITORY_INIT_NO_DOTGIT_DIR     = 4,
 	GIT_REPOSITORY_INIT_MKDIR             = 8,
 	GIT_REPOSITORY_INIT_MKPATH            = 16,
 	GIT_REPOSITORY_INIT_EXTERNAL_TEMPLATE = 32,
@@ -45,6 +44,8 @@ typedef struct {
 	const char *template_path;
 	const char *initial_head;
 	const char *origin_url;
+	git_oid_t oid_type;
+	...;
 } git_repository_init_options;
 
 int git_repository_init_options_init(

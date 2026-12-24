@@ -77,7 +77,7 @@ The Oid type supports:
 Constants
 =========
 
-.. py:data:: GIT_OID_RAWSZ
-.. py:data:: GIT_OID_HEXSZ
+.. py:data:: GIT_OID_SHA1_SIZE
+.. py:data:: GIT_OID_SHA1_HEXSIZE
 .. py:data:: GIT_OID_HEX_ZERO
 .. py:data:: GIT_OID_MINPREFIXLEN

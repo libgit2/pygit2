@@ -151,9 +151,9 @@ Error_set_oid(int err, const git_oid *oid, size_t len)
     if (err == GIT_EUSER && PyErr_Occurred())
         return NULL;
 
-    char hex[GIT_OID_HEXSZ + 1];
+    char hex[GIT_OID_MAX_HEXSIZE + 1];
 
-    git_oid_fmt(hex, oid);
+    git_oid_tostr(hex, sizeof(hex), oid);
     hex[len] = '\0';
     return Error_set_str(err, hex);
 }

@@ -53,7 +53,7 @@ Python requirements (these are specified in ``setup.py``):
 
 - cffi 2.0 or later
 
-Libgit2 **v1.9.x**; binary wheels already include libgit2, so you only need to
+Libgit2 **v2.0.x**; binary wheels already include libgit2, so you only need to
 worry about this if you `install from the source distribution`_.
 
 Optional libgit2 dependencies to support ssh and https:
@@ -72,16 +72,19 @@ The version number of pygit2 is composed of three numbers separated by dots::
 
    <major>.<medium>.<minor>
 
-- *major* will always be 1 (until we release 2.0 in a far undefined future)
-- *medium* will increase whenever we make breaking changes, or upgrade to new
-  versions of libgit2.
-- *minor* will increase for bug fixes.
+- *major* matches the major version of libgit2 (e.g. pygit2 1.19 for libgit2 1.9, or
+  pygit2 2.0 for libgit2 2.0)
+- *medium* will increase whenever we make breaking changes, or change the supported
+  versions of Python or libgit2
+- *minor* will increase for bug fixes and backward compatible changes.
 
 The table below summarizes the latest pygit2 versions with the supported versions
 of Python and the required libgit2 version.
 
 +-------------+----------------+------------+
 | pygit2      | Python         | libgit2    |
++-------------+----------------+------------+
+| 2.0         | 3.11 - 3.15    | 2.0        |
 +-------------+----------------+------------+
 | 1.21        | 3.11 - 3.15    | 1.9        |
 +-------------+----------------+------------+
@@ -120,12 +123,12 @@ of Python and the required libgit2 version.
 
 .. warning::
 
-   It is recommended to use the latest 1.x.y release. Because only the latest
+   It is recommended to use the latest 2.x.y release. Because only the latest
    is supported.
 
 .. warning::
 
-   Backwards compatibility is not guaranteed in minor releases. Please check
+   Backwards compatibility is not guaranteed in medium releases. Please check
    the release notes for incompatible changes before upgrading to a new
    release.
 
@@ -160,9 +163,9 @@ directory, do:
 .. code-block:: sh
    :caption: On Linux using bash
 
-   wget https://github.com/libgit2/libgit2/archive/refs/tags/v1.9.8.tar.gz -O libgit2-1.9.8.tar.gz
-   tar -xzf libgit2-1.9.8.tar.gz
-   cd libgit2-1.9.8/
+   wget https://github.com/libgit2/libgit2/archive/refs/tags/v2.0.0.tar.gz -O libgit2-2.0.0.tar.gz
+   tar -xzf libgit2-2.0.0.tar.gz
+   cd libgit2-2.0.0/
    cmake .
    make
    sudo make install
@@ -247,9 +250,9 @@ Install libgit2 (see we define the installation prefix):
 .. code-block:: sh
    :caption: On Linux using bash
 
-   wget https://github.com/libgit2/libgit2/archive/refs/tags/v1.9.8.tar.gz -O libgit2-1.9.8.tar.gz
-   tar xzf libgit2-1.9.8.tar.gz
-   cd libgit2-1.9.8/
+   wget https://github.com/libgit2/libgit2/archive/refs/tags/v2.0.0.tar.gz -O libgit2-2.0.0.tar.gz
+   tar xzf libgit2-2.0.0.tar.gz
+   cd libgit2-2.0.0/
    cmake . -DCMAKE_INSTALL_PREFIX=$LIBGIT2
    cmake --build . --target install
 
@@ -309,7 +312,7 @@ variable.  The following recipe shows you how to do it:
 .. code-block:: pwsh
    :caption: On Windows using PowerShell (and CMake v3.21 or newer)
 
-   git clone --depth=1 -b v1.9.8 https://github.com/libgit2/libgit2.git
+   git clone --depth=1 -b v2.0.0 https://github.com/libgit2/libgit2.git
    $env:CMAKE_INSTALL_PREFIX = "C:/Dev/libgit2"
    $env:CMAKE_GENERATOR = "Visual Studio 17 2022" # or "Visual Studio 18 2026"
    $env:CMAKE_GENERATOR_PLATFORM = "x64" # or "Win32" or "ARM64"

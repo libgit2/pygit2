@@ -33,7 +33,14 @@ from ._pygit2 import Diff, Oid, Tree
 from .enums import DiffOption, FileMode
 from .errors import check_error
 from .ffi import C, ffi
-from .utils import GenericIterator, StrArray, decode_fs_path, encode_fs_path
+from .utils import (
+    GenericIterator,
+    StrArray,
+    decode_fs_path,
+    encode_fs_path,
+    oid_from_c,
+    oid_to_c,
+)
 
 if typing.TYPE_CHECKING:
     from .repository import Repository
@@ -195,7 +202,7 @@ class Index:
             err = C.git_index_write_tree(coid, self._index)
 
         check_error(err)
-        return Oid(raw=bytes(ffi.buffer(coid)[:]))
+        return oid_from_c(coid)
 
     def remove(self, path: PathLike[str] | str, level: int = 0) -> None:
         """Remove an entry from the Index."""
@@ -489,7 +496,7 @@ class IndexEntry:
         """
         centry = ffi.new('git_index_entry *')
         # basically memcpy()
-        ffi.buffer(ffi.addressof(centry, 'id'))[:] = self.id.raw[:]
+        oid_to_c(self.id, ffi.addressof(centry, 'id'))
         centry.mode = int(self.mode)
         path = ffi.new('char[]', encode_fs_path(self.path))
         centry.path = path
@@ -504,7 +511,7 @@ class IndexEntry:
         entry = cls.__new__(cls)
         entry.path = decode_fs_path(ffi.string(centry.path))
         entry.mode = FileMode(centry.mode)
-        entry.id = Oid(raw=bytes(ffi.buffer(ffi.addressof(centry, 'id'))[:]))
+        entry.id = oid_from_c(ffi.addressof(centry, 'id'))
 
         return entry
 

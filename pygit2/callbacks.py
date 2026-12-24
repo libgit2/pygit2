@@ -80,6 +80,7 @@ from .utils import (
     decode_string,
     encode_fs_path,
     encode_string,
+    oid_from_c,
     ptr_to_bytes,
 )
 
@@ -344,10 +345,12 @@ class CheckoutCallbacks(Payload):
         pass
 
     def checkout_progress(
-        self, path: str, completed_steps: int, total_steps: int
+        self, path: str | None, completed_steps: int, total_steps: int
     ) -> None:
         """
         Optional callback to notify the consumer of checkout progress.
+
+        ``path`` may be None for planning and summary notifications.
         """
         pass
 
@@ -402,12 +405,11 @@ def git_clone_options(
     handle = ffi.new_handle(payload)
 
     # Plug callbacks
+    opts.payload = handle
     if payload.repository:
         opts.repository_cb = C._repository_create_cb
-        opts.repository_cb_payload = handle
     if payload.remote:
         opts.remote_cb = C._remote_create_cb
-        opts.remote_cb_payload = handle
 
     # Give back control
     payload._stored_exception = None
@@ -714,8 +716,8 @@ def _update_tips_cb(refname, a, b, data):
         return 0
 
     s = decode_string(refname)
-    a = Oid(raw=bytes(ffi.buffer(a)[:]))
-    b = Oid(raw=bytes(ffi.buffer(b)[:]))
+    a = oid_from_c(a)
+    b = oid_from_c(b)
     update_tips(s, a, b)
     return 0
 
@@ -814,9 +816,10 @@ def _checkout_notify_cb(
     return 0
 
 
-@libgit2_callback_void
+@libgit2_callback
 def _checkout_progress_cb(path, completed_steps, total_steps, data: CheckoutCallbacks):
     data.checkout_progress(decode_fs_path(path), completed_steps, total_steps)
+    return 0
 
 
 def _git_checkout_options(
@@ -864,12 +867,12 @@ def _git_checkout_options(
     if notify_flags != CheckoutNotify.NONE:
         opts.notify_cb = C._checkout_notify_cb
         opts.notify_flags = int(notify_flags)
-        opts.notify_payload = handle
 
     # Set up progress callback if the user has provided their own
     if type(payload).checkout_progress != CheckoutCallbacks.checkout_progress:
         opts.progress_cb = C._checkout_progress_cb
-        opts.progress_payload = handle
+
+    opts.payload = handle
 
     # Give back control
     payload.checkout_options = opts
@@ -936,7 +939,7 @@ def git_stash_apply_options(
     # Set up stash progress callback if the user has provided their own
     if type(callbacks).stash_apply_progress != StashApplyCallbacks.stash_apply_progress:
         stash_apply_options.progress_cb = C._stash_apply_progress_cb
-        stash_apply_options.progress_payload = payload._ffi_handle
+        stash_apply_options.payload = payload._ffi_handle
 
     # Give back control
     payload.stash_apply_options = stash_apply_options

@@ -250,9 +250,6 @@ class ConfigLevel(IntEnum):
     """The lowest priority level supported by libgit2. Not part of the ``git_config_level_t``
     enumeration because C enums allow non-member values while Python enums do not."""
 
-    PROGRAMDATA = _pygit2.GIT_CONFIG_LEVEL_PROGRAMDATA
-    'System-wide on Windows, for compatibility with portable git'
-
     SYSTEM = _pygit2.GIT_CONFIG_LEVEL_SYSTEM
     'System-wide configuration file; /etc/gitconfig on Linux systems'
 
@@ -955,12 +952,6 @@ class ObjectType(IntEnum):
     TAG = _pygit2.GIT_OBJECT_TAG
     'An annotated tag object.'
 
-    OFS_DELTA = _pygit2.GIT_OBJECT_OFS_DELTA
-    'A delta, base is given by an offset.'
-
-    REF_DELTA = _pygit2.GIT_OBJECT_REF_DELTA
-    'A delta, base is given by object id.'
-
 
 class Option(IntEnum):
     """Global libgit2 library options"""
@@ -1076,11 +1067,6 @@ class RepositoryInitFlag(IntFlag):
 
     NO_REINIT = C.GIT_REPOSITORY_INIT_NO_REINIT
     'Raise GitError if the path appears to already be a git repository.'
-
-    NO_DOTGIT_DIR = C.GIT_REPOSITORY_INIT_NO_DOTGIT_DIR
-    """Normally a "/.git/" will be appended to the repo path for
-    non-bare repos (if it is not already there), but passing this flag
-    prevents that behavior."""
 
     MKDIR = C.GIT_REPOSITORY_INIT_MKDIR
     """Make the repo_path (and workdir_path) as needed. Init is always willing

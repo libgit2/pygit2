@@ -28,9 +28,11 @@ typedef struct git_clone_options {
 	git_clone_local_t local;
 	const char* checkout_branch;
 	git_repository_create_cb repository_cb;
-	void *repository_cb_payload;
 	git_remote_create_cb remote_cb;
+	void *repository_cb_payload;
 	void *remote_cb_payload;
+	void *payload;
+	...;
 } git_clone_options;
 
 int git_clone_options_init(

@@ -15,44 +15,44 @@ The following constants provide information about the version of the libgit2
 library that has been built against. The version number has a
 ``MAJOR.MINOR.REVISION`` format.
 
-.. py:data:: LIBGIT2_VER_MAJOR
+.. py:data:: LIBGIT2_VERSION_MAJOR
 
    Integer value of the major version number. For example, for the version
-   ``1.9.8``::
+   ``2.0.0``::
 
-      >>> print(pygit2.LIBGIT2_VER_MAJOR)
-      1
+      >>> print(pygit2.LIBGIT2_VERSION_MAJOR)
+      2
 
-.. py:data:: LIBGIT2_VER_MINOR
+.. py:data:: LIBGIT2_VERSION_MINOR
 
    Integer value of the minor version number. For example, for the version
-   ``1.9.8``::
+   ``2.0.0``::
 
-      >>> print(pygit2.LIBGIT2_VER_MINOR)
-      9
+      >>> print(pygit2.LIBGIT2_VERSION_MINOR)
+      0
 
-.. py:data:: LIBGIT2_VER_REVISION
+.. py:data:: LIBGIT2_VERSION_REVISION
 
    Integer value of the revision version number. For example, for the version
-   ``1.9.8``::
+   ``2.0.0``::
 
-      >>> print(pygit2.LIBGIT2_VER_REVISION)
-      8
+      >>> print(pygit2.LIBGIT2_VERSION_REVISION)
+      0
 
 .. py:data:: LIBGIT2_VER
 
    Tuple value of the revision version numbers. For example, for the version
-   ``1.9.8``::
+   ``2.0.0``::
 
       >>> print(pygit2.LIBGIT2_VER)
-      (1, 9, 8)
+      (2, 0, 0)
 
 .. py:data:: LIBGIT2_VERSION
 
    The libgit2 version number as a string::
 
       >>> print(pygit2.LIBGIT2_VERSION)
-      '1.9.8'
+      '2.0.0'
 
 Options
 =========

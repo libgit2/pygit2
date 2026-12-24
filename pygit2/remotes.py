@@ -44,7 +44,13 @@ from .enums import FetchPrune
 from .errors import check_error
 from .ffi import C, ffi
 from .refspec import Refspec
-from .utils import StrArray, decode_string, encode_string, strarray_to_strings
+from .utils import (
+    StrArray,
+    decode_string,
+    encode_string,
+    oid_from_c,
+    strarray_to_strings,
+)
 
 # Need BaseRepository for type hints, but don't let it cause a circular dependency
 if TYPE_CHECKING:
@@ -75,8 +81,8 @@ class RemoteHead:
 
     def __init__(self, c_struct: Any) -> None:
         self.local = bool(c_struct.local)
-        self.oid = Oid(raw=bytes(ffi.buffer(c_struct.oid.id)[:]))
-        self.loid = Oid(raw=bytes(ffi.buffer(c_struct.loid.id)[:]))
+        self.oid = oid_from_c(ffi.addressof(c_struct, 'oid'))
+        self.loid = oid_from_c(ffi.addressof(c_struct, 'loid'))
         self.name = decode_string(c_struct.name)
         self.symref_target = decode_string(c_struct.symref_target)
 
@@ -105,8 +111,8 @@ class PushUpdate:
         assert dst_refname is not None, 'libgit2 returned null dst_refname'
         self.src_refname = src_refname
         self.dst_refname = dst_refname
-        self.src = Oid(raw=bytes(ffi.buffer(c_struct.src.id)[:]))
-        self.dst = Oid(raw=bytes(ffi.buffer(c_struct.dst.id)[:]))
+        self.src = oid_from_c(ffi.addressof(c_struct, 'src'))
+        self.dst = oid_from_c(ffi.addressof(c_struct, 'dst'))
 
 
 class TransferProgress:

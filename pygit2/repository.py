@@ -34,8 +34,8 @@ from typing import TYPE_CHECKING, overload
 
 # Import from pygit2
 from ._pygit2 import (
-    GIT_OID_HEXSZ,
     GIT_OID_MINPREFIXLEN,
+    GIT_OID_SHA1_HEXSIZE,
     Blob,
     Commit,
     Diff,
@@ -89,6 +89,8 @@ from .utils import (
     decode_string,
     encode_fs_path,
     encode_string,
+    oid_from_c,
+    oid_to_c,
 )
 
 if TYPE_CHECKING:
@@ -258,7 +260,7 @@ class BaseRepository(_Repository):
         )
         check_error(err)
 
-        oid = Oid(raw=bytes(ffi.buffer(c_oid.id)[:]))
+        oid = oid_from_c(c_oid)
         return oid
 
     def load_filter_list(
@@ -368,7 +370,7 @@ class BaseRepository(_Repository):
         """
         direct = isinstance(target, Oid) or (
             all(c in hexdigits for c in target)
-            and GIT_OID_MINPREFIXLEN <= len(target) <= GIT_OID_HEXSZ
+            and GIT_OID_MINPREFIXLEN <= len(target) <= GIT_OID_SHA1_HEXSIZE
         )
 
         # duplicate isinstance call for mypy
@@ -545,7 +547,7 @@ class BaseRepository(_Repository):
 
         if isinstance(target, Oid):
             oid = ffi.new('git_oid *')
-            ffi.buffer(oid)[:] = target.raw[:]
+            oid_to_c(target, oid)
             err = C.git_repository_set_head_detached(self._repo, oid)
             check_error(err)
             return
@@ -771,11 +773,11 @@ class BaseRepository(_Repository):
         if newest_commit:
             if not isinstance(newest_commit, Oid):
                 newest_commit = Oid(hex=newest_commit)
-            ffi.buffer(ffi.addressof(options, 'newest_commit'))[:] = newest_commit.raw
+            oid_to_c(newest_commit, ffi.addressof(options, 'newest_commit'))
         if oldest_commit:
             if not isinstance(oldest_commit, Oid):
                 oldest_commit = Oid(hex=oldest_commit)
-            ffi.buffer(ffi.addressof(options, 'oldest_commit'))[:] = oldest_commit.raw
+            oid_to_c(oldest_commit, ffi.addressof(options, 'oldest_commit'))
         if min_line:
             options.min_line = min_line
         if max_line:
@@ -1007,7 +1009,7 @@ class BaseRepository(_Repository):
             else:
                 raise TypeError('expected Reference, Commit, or Oid')
             c_id = ffi.new('git_oid *')
-            ffi.buffer(c_id)[:] = oid.raw[:]
+            oid_to_c(oid, c_id)
             err = C.git_annotated_commit_lookup(commit_ptr, self._repo, c_id)
         check_error(err)
         return commit_ptr
@@ -1509,7 +1511,7 @@ class BaseRepository(_Repository):
 
         check_error(err)
 
-        return Oid(raw=bytes(ffi.buffer(coid)[:]))
+        return oid_from_c(coid)
 
     def stash_apply(
         self,
@@ -1699,8 +1701,8 @@ class BaseRepository(_Repository):
 
         ahead, behind = ffi.new('size_t*'), ffi.new('size_t*')
         oid1, oid2 = ffi.new('git_oid *'), ffi.new('git_oid *')
-        ffi.buffer(oid1)[:] = local.raw[:]
-        ffi.buffer(oid2)[:] = upstream.raw[:]
+        oid_to_c(local, oid1)
+        oid_to_c(upstream, oid2)
         err = C.git_graph_ahead_behind(ahead, behind, self._repo, oid1, oid2)
         check_error(err)
 
@@ -1754,7 +1756,7 @@ class BaseRepository(_Repository):
         if commit is not None:
             if not isinstance(commit, Oid):
                 commit = Oid(hex=commit)
-            ffi.buffer(ffi.addressof(copts, 'attr_commit_id'))[:] = commit.raw
+            oid_to_c(commit, ffi.addressof(copts, 'attr_commit_id'))
 
         cvalue = ffi.new('char **')
         err = C.git_attr_get_ext(
@@ -1985,7 +1987,7 @@ class BaseRepository(_Repository):
         )
         check_error(err)
 
-        return Oid(raw=bytes(ffi.buffer(coid)[:]))
+        return oid_from_c(coid)
 
     def __ensure_tree(self, maybe_tree: str | Oid | Tree) -> Tree:
         if isinstance(maybe_tree, Tree):

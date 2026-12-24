@@ -34,8 +34,8 @@
 #include <git2/sys/filter.h>
 #include <git2/sys/odb_backend.h>
 
-#if !(LIBGIT2_VER_MAJOR == 1 && LIBGIT2_VER_MINOR == 9)
-#error You need a compatible libgit2 version (1.9.x)
+#if !(LIBGIT2_VERSION_MAJOR == 2 && LIBGIT2_VERSION_MINOR == 0)
+#error You need a compatible libgit2 version (2.0.x)
 #endif
 
 /*

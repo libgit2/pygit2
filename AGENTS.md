@@ -7,11 +7,11 @@
 plumbing operations. It exposes both a low-level API (direct libgit2 wrappers)
 and a high-level, Pythonic API for repository manipulation.
 
-- **Version**: 1.19.3 (canonical version is defined in `pygit2/_build.py`)
+- **Version**: 2.0.0.dev0 (canonical version is defined in `pygit2/_build.py`)
 - **License**: GPLv2 with linking exception (see `COPYING`)
 - **Maintainer**: J. David Ibáñez
 - **Python Support**: 3.11 – 3.15 and PyPy3 7.3+
-- **libgit2 Version**: 1.9.8
+- **libgit2 Version**: 2.0.0
 - **Homepage**: <https://www.pygit2.org/>
 - **Repository**: <https://github.com/libgit2/pygit2>
 
@@ -106,7 +106,7 @@ handles libgit2 compilation via CMake.
 make
 
 # Or manually:
-LIBSSH2_VERSION=1.11.1 LIBGIT2_VERSION=1.9.8 sh build.sh
+LIBSSH2_VERSION=1.11.1 LIBGIT2_VERSION=2.0.0 sh build.sh
 
 # Build a wheel and bundle the shared libraries into it
 sh build.sh wheel
@@ -250,7 +250,7 @@ GitHub Actions workflows live in `.github/workflows/`:
 
 The `cibuildwheel` configuration in `pyproject.toml` pins:
 
-- `LIBGIT2_VERSION="1.9.8"`
+- `LIBGIT2_VERSION="2.0.0"`
 - `LIBSSH2_VERSION="1.11.1"`
 - `OPENSSL_VERSION="3.5.10"`
 
@@ -272,7 +272,8 @@ and skips `*musllinux_ppc64le` plus testing on `*-*linux_ppc64le`,
 ## Git Commits
 
 - Do not run `git commit` or create commits unless the user explicitly asks for it.
-- Commits created by an AI agent must end with the `Assisted-by:` trailer.
+- Commits created by an AI agent must end with an `Assisted-by:` trailer that
+  includes the model name and version, e.g. `Assisted-by: Kimi K3.2`.
   Human-authored commits do not need it.
 
 ## Useful Notes for Agents

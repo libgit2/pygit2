@@ -27,9 +27,10 @@ import contextlib
 import os
 from collections.abc import Generator, Iterator, Sequence
 from types import TracebackType
-from typing import TYPE_CHECKING, Generic, Protocol, TypeVar, overload
+from typing import TYPE_CHECKING, Any, Generic, Protocol, TypeVar, overload
 
 # Import from pygit2
+from ._pygit2 import Oid
 from .ffi import C, ffi
 
 if TYPE_CHECKING:
@@ -37,6 +38,14 @@ if TYPE_CHECKING:
 
 
 PathStrOrBytes = str | bytes | os.PathLike[str] | os.PathLike[bytes]
+
+
+def oid_from_c(c_oid: Any) -> Oid:
+    return Oid(raw=bytes(ffi.buffer(c_oid.id, 20)[:]))
+
+
+def oid_to_c(oid: Oid, c_oid: Any) -> None:
+    C.git_oid_from_raw(c_oid, oid.raw, C.GIT_OID_SHA1)
 
 
 def decode_string(ptr: 'char_pointer | None') -> str | None:

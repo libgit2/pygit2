@@ -27,6 +27,7 @@
 
 #define PY_SSIZE_T_CLEAN
 #include <Python.h>
+#include <string.h>
 #include <git2.h>
 #include "utils.h"
 #include "error.h"
@@ -70,7 +71,7 @@ py_hex_to_git_oid(PyObject *py_oid, git_oid *oid)
             return 0;
         }
 
-        err = git_oid_fromstrn(oid, hex, len);
+        err = git_oid_from_prefix(oid, hex, len, GIT_OID_SHA1);
         Py_DECREF(py_hex);
         if (err < 0) {
             PyErr_SetObject(Error_type(err), py_oid);
@@ -91,7 +92,7 @@ py_oid_to_git_oid(PyObject *py_oid, git_oid *oid)
     /* Oid */
     if (PyObject_TypeCheck(py_oid, (PyTypeObject*)&OidType)) {
         git_oid_cpy(oid, &((Oid*)py_oid)->oid);
-        return GIT_OID_HEXSZ;
+        return GIT_OID_SHA1_HEXSIZE;
     }
 
     /* Hex */
@@ -110,7 +111,7 @@ py_oid_to_git_oid_expand(git_repository *repo, PyObject *py_str, git_oid *oid)
     if (len == 0)
         return -1;
 
-    if (len == GIT_OID_HEXSZ)
+    if (len == GIT_OID_SHA1_HEXSIZE)
         return 0;
 
     /* Short oid */
@@ -136,10 +137,10 @@ error:
 PyObject *
 git_oid_to_py_str(const git_oid *oid)
 {
-    char hex[GIT_OID_HEXSZ];
+    char hex[GIT_OID_MAX_HEXSIZE + 1];
 
-    git_oid_fmt(hex, oid);
-    return to_unicode_n(hex, GIT_OID_HEXSZ, "utf-8", "strict");
+    git_oid_tostr(hex, sizeof(hex), oid);
+    return to_unicode_n(hex, strlen(hex), "utf-8", "strict");
 }
 
 
@@ -171,11 +172,13 @@ Oid_init(Oid *self, PyObject *args, PyObject *kw)
         if (err)
             return -1;
 
-        if (len > GIT_OID_RAWSZ) {
+        if (len > GIT_OID_SHA1_SIZE) {
             PyErr_SetObject(PyExc_ValueError, raw);
             return -1;
         }
 
+        memset(&self->oid, 0, sizeof(self->oid));
+        self->oid.type = GIT_OID_SHA1;
         memcpy(self->oid.id, (const unsigned char*)bytes, len);
         return 0;
     }
@@ -269,7 +272,7 @@ PyDoc_STRVAR(Oid_raw__doc__, "Raw oid, a 20 bytes string.");
 PyObject *
 Oid_raw__get__(Oid *self)
 {
-    return PyBytes_FromStringAndSize((const char*)self->oid.id, GIT_OID_RAWSZ);
+    return PyBytes_FromStringAndSize((const char*)self->oid.id, GIT_OID_SHA1_SIZE);
 }
 
 

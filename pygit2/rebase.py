@@ -31,7 +31,7 @@ from .enums import RebaseOperationType
 from .errors import check_error
 from .ffi import C, ffi
 from .index import Index
-from .utils import decode_string
+from .utils import decode_string, oid_from_c
 
 if TYPE_CHECKING:
     from ._libgit2.ffi import GitRebaseC, GitRebaseOperationC
@@ -69,7 +69,7 @@ class RebaseOperation:
     @classmethod
     def _from_c(cls, coperation: 'GitRebaseOperationC') -> 'RebaseOperation':
         type = RebaseOperationType(coperation.type)
-        id = Oid(raw=bytes(ffi.buffer(ffi.addressof(coperation, 'id'))[:]))
+        id = oid_from_c(ffi.addressof(coperation, 'id'))
         exec = decode_string(coperation.exec)
         return cls(type, id, exec)
 
@@ -206,7 +206,7 @@ class Rebase:
         if err == C.GIT_EAPPLIED:
             return None
         check_error(err)
-        return Oid(raw=bytes(ffi.buffer(coid)[:]))
+        return oid_from_c(coid)
 
     def finish(self, signature: 'Signature | None' = None) -> None:
         """
@@ -235,7 +235,7 @@ class Rebase:
     def orig_head_id(self) -> Oid:
         """The original HEAD id."""
         coid = C.git_rebase_orig_head_id(self._rebase)
-        return Oid(raw=bytes(ffi.buffer(coid)[:]))
+        return oid_from_c(coid)
 
     @property
     def onto_name(self) -> 'str | None':
@@ -246,4 +246,4 @@ class Rebase:
     def onto_id(self) -> Oid:
         """The onto id."""
         coid = C.git_rebase_onto_id(self._rebase)
-        return Oid(raw=bytes(ffi.buffer(coid)[:]))
+        return oid_from_c(coid)

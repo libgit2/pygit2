@@ -1,7 +1,6 @@
 typedef struct git_config_iterator git_config_iterator;
 
 typedef enum {
-	GIT_CONFIG_LEVEL_PROGRAMDATA = 1,
 	GIT_CONFIG_LEVEL_SYSTEM = 2,
 	GIT_CONFIG_LEVEL_XDG = 3,
 	GIT_CONFIG_LEVEL_GLOBAL = 4,

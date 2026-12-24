@@ -41,6 +41,7 @@ typedef struct git_stash_apply_options {
 	git_checkout_options checkout_options;
 	git_stash_apply_progress_cb progress_cb;
 	void *progress_payload;
+	void *payload;
 } git_stash_apply_options;
 
 int git_stash_save(

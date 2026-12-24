@@ -65,7 +65,7 @@ extern "Python" int _checkout_notify_cb(
     const git_diff_file *workdir,
     void *payload);
 
-extern "Python" void _checkout_progress_cb(
+extern "Python" int _checkout_progress_cb(
     const char *path,
     size_t completed_steps,
     size_t total_steps,

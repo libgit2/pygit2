@@ -69,6 +69,4 @@ typedef enum {
 	GIT_OBJECT_TREE      = ...,
 	GIT_OBJECT_BLOB      = ...,
 	GIT_OBJECT_TAG       = ...,
-	GIT_OBJECT_OFS_DELTA = ...,
-	GIT_OBJECT_REF_DELTA = ...,
 } git_object_t;

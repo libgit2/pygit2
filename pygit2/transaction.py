@@ -30,7 +30,7 @@ from typing import TYPE_CHECKING
 
 from .errors import check_error
 from .ffi import C, ffi
-from .utils import encode_string
+from .utils import encode_string, oid_to_c
 
 if TYPE_CHECKING:
     from ._pygit2 import Oid, Signature
@@ -115,7 +115,7 @@ class ReferenceTransaction:
             target = Oid(hex=target)
 
         c_oid = ffi.new('git_oid *')
-        ffi.buffer(c_oid)[:] = target.raw
+        oid_to_c(target, c_oid)
 
         c_sig = signature._pointer if signature else ffi.NULL
         c_msg = ffi.new('char[]', encode_string(message)) if message else ffi.NULL

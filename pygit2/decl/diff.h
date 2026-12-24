@@ -59,6 +59,7 @@ typedef struct {
 	git_off_t   max_size;
 	const char *old_prefix;
 	const char *new_prefix;
+	...;
 } git_diff_options;
 
 int git_diff_options_init(

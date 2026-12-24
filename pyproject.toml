@@ -17,7 +17,7 @@ skip = "*musllinux_ppc64le"
 archs = ["native"]
 build-frontend = "default"
 dependency-versions = "pinned"
-environment = {LIBGIT2="$(pwd)/ci", LIBGIT2_VERSION="1.9.8", LIBSSH2_VERSION="1.11.1", OPENSSL_VERSION="3.5.10", BUILD_TYPE="Release"}
+environment = {LIBGIT2="$(pwd)/ci", LIBGIT2_VERSION="2.0.0", LIBSSH2_VERSION="1.11.1", OPENSSL_VERSION="3.5.10", BUILD_TYPE="Release"}
 
 before-all = "sh build.sh"
 test-command = "pytest"
@@ -40,7 +40,7 @@ repair-wheel-command = "DYLD_LIBRARY_PATH={package}/ci/lib delocate-wheel --requ
 
 [tool.cibuildwheel.windows]
 environment.LIBGIT2_SRC = "build/libgit2_src"
-environment.LIBGIT2_VERSION = "1.9.8"
+environment.LIBGIT2_VERSION = "2.0.0"
 before-all = "powershell -File build.ps1"
 before-build = ""
 repair-wheel-command = ""
