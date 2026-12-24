@@ -242,7 +242,7 @@ if [ "$1" = "wheel" ]; then
 else
     # Install Python requirements & build inplace
     $PREFIX/bin/pip install -r requirements.txt
-    $PREFIX/bin/python setup.py build_ext --inplace
+    $PREFIX/bin/python setup.py build_ext --inplace --force
 fi
 
 # Bundle libraries
