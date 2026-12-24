@@ -1169,7 +1169,14 @@ def test_repository_hashfile_filter(testrepo: Repository) -> None:
         def __fspath__(self) -> str:
             return 'foobar.bin'
 
+    class BytesAsPathLike:
+        def __fspath__(self) -> bytes:
+            return b'foobar.bin'
+
     h = testrepo.hashfile('hellocrlf.txt', as_path=AsPathLike())
+    assert h == crlf_hash
+
+    h = testrepo.hashfile('hellocrlf.txt', as_path=BytesAsPathLike())
     assert h == crlf_hash
 
     # If core.safecrlf=fail, hashing a non-CRLF file will fail

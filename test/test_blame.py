@@ -65,16 +65,6 @@ def test_blame_index(testrepo: Repository) -> None:
 
     assert len(blame) == 3
 
-
-def test_blame_pathlike(testrepo: Repository) -> None:
-    class StrPathLike:
-        def __fspath__(self) -> str:
-            return PATH
-
-    blame = testrepo.blame(StrPathLike())
-
-    assert len(blame) == 3
-
     for i, hunk in enumerate(blame):
         assert hunk.lines_in_hunk == 1
         assert HUNKS[i][0] == hunk.final_commit_id
@@ -85,6 +75,32 @@ def test_blame_pathlike(testrepo: Repository) -> None:
         assert HUNKS[i][1] == hunk.orig_start_line_number
         assert HUNKS[i][2] == hunk.orig_committer
         assert HUNKS[i][3] == hunk.boundary
+
+
+def test_blame_pathlike(testrepo: Repository) -> None:
+    class StrPathLike:
+        def __fspath__(self) -> str:
+            return PATH
+
+    class BytesPathLike:
+        def __fspath__(self) -> bytes:
+            return PATH.encode()
+
+    for path in (StrPathLike(), BytesPathLike()):
+        blame = testrepo.blame(path)
+
+        assert len(blame) == 3
+
+        for i, hunk in enumerate(blame):
+            assert hunk.lines_in_hunk == 1
+            assert HUNKS[i][0] == hunk.final_commit_id
+            assert HUNKS[i][1] == hunk.final_start_line_number
+            assert HUNKS[i][2] == hunk.final_committer
+            assert HUNKS[i][0] == hunk.orig_commit_id
+            assert hunk.orig_path == PATH
+            assert HUNKS[i][1] == hunk.orig_start_line_number
+            assert HUNKS[i][2] == hunk.orig_committer
+            assert HUNKS[i][3] == hunk.boundary
 
 
 def test_blame_flags(blameflagsrepo: Repository) -> None:

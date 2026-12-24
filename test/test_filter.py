@@ -150,7 +150,14 @@ def test_filterlist_none(testrepo: Repository) -> None:
         def __fspath__(self) -> str:
             return 'hello.txt'
 
+    class BytesPathLike:
+        def __fspath__(self) -> bytes:
+            return b'hello.txt'
+
     fl = testrepo.load_filter_list(StrPathLike())
+    assert fl is None
+
+    fl = testrepo.load_filter_list(BytesPathLike())
     assert fl is None
 
 

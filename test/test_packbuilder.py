@@ -73,6 +73,8 @@ def test_repo_pack(testrepo: Repository, tmp_path: Path) -> None:
 def test_pack_pathlike(testrepo: Repository, tmp_path: Path) -> None:
     pack_path = tmp_path / 'pack'
     pack_path.mkdir()
+    bytes_pack_path = tmp_path / 'bytes_pack'
+    bytes_pack_path.mkdir()
     other_path = tmp_path / 'other'
     other_path.mkdir()
 
@@ -81,19 +83,26 @@ def test_pack_pathlike(testrepo: Repository, tmp_path: Path) -> None:
             return str(pack_path)
 
     class BytesPathLike:
+        def __init__(self, path: Path) -> None:
+            self.path = path
+
         def __fspath__(self) -> bytes:
-            return bytes(other_path)
+            return bytes(self.path)
 
     # Repository.pack
     written_objects = testrepo.pack(StrPathLike())
     assert written_objects == len([obj for obj in testrepo])
     assert len(list(pack_path.iterdir())) == 2  # .pack and .idx
 
+    written_objects = testrepo.pack(BytesPathLike(bytes_pack_path))
+    assert written_objects == len([obj for obj in testrepo])
+    assert len(list(bytes_pack_path.iterdir())) == 2  # .pack and .idx
+
     # PackBuilder.write
     builder = PackBuilder(testrepo)
     assert isinstance(testrepo.head.target, Oid)
     builder.add_recur(testrepo.head.target)
-    builder.write(BytesPathLike())
+    builder.write(BytesPathLike(other_path))
     assert len(list(other_path.iterdir())) == 2  # .pack and .idx
 
 
