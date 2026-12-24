@@ -217,6 +217,17 @@ def test_filterlist_apply_to_file(testrepo: Repository, rot13_filter: Filter) ->
     filtered = fl.apply_to_file(testrepo, 'bye.txt')
     assert filtered == b'olr jbeyq\n'
 
+    class StrPathLike:
+        def __fspath__(self) -> str:
+            return 'bye.txt'
+
+    class BytesPathLike:
+        def __fspath__(self) -> bytes:
+            return b'bye.txt'
+
+    assert fl.apply_to_file(testrepo, StrPathLike()) == filtered
+    assert fl.apply_to_file(testrepo, BytesPathLike()) == filtered
+
 
 def test_filterlist_apply_to_blob(testrepo: Repository, rot13_filter: Filter) -> None:
     fl = testrepo.load_filter_list('whatever.txt')

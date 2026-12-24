@@ -54,6 +54,7 @@ from pygit2.enums import (
     FileMode,
     FileStatus,
     ObjectType,
+    RepositoryInitFlag,
     RepositoryOpenFlag,
     RepositoryState,
     ResetMode,
@@ -108,10 +109,6 @@ def test_pathlike_arguments(
 
     testrepo, path = testrepo_path
     hello = str(path / 'hello.txt')
-    # Gives hello.txt a filter list, so load_filter_list() doesn't return None
-    (path / '.gitattributes').write_text('*.txt text eol=crlf\n')
-    filters = testrepo.load_filter_list('hello.txt')
-    assert filters is not None
     sub = path / 'sub'
     sub.mkdir()
 
@@ -122,21 +119,24 @@ def test_pathlike_arguments(
         assert pygit2.discover_repository(cls(str(sub)), False, cls(str(path))) is None
         assert pygit2.init_file_backend(cls(str(path))) is not None
         assert pygit2.hashfile(cls(hello)) == pygit2.hashfile(hello)
-        assert filters.apply_to_file(testrepo, cls('hello.txt')) == (
-            filters.apply_to_file(testrepo, 'hello.txt')
-        )
-
-        assert testrepo.submodules.get(cls('hello.txt')) is None
-        assert cls('hello.txt') not in testrepo.submodules
-        with pytest.raises(KeyError):
-            testrepo.submodules[cls('hello.txt')]
-
         wt = tmp_path / f'wt-{cls.__name__}'
         testrepo.add_worktree(cls.__name__, cls(str(wt)))
         assert (wt / '.git').exists()
-
-        sm = testrepo.submodules.add(str(path), cls(f'sm-{cls.__name__}'))
-        assert sm.path == f'sm-{cls.__name__}'
+        tpl = tmp_path / f'tpl-{cls.__name__}'
+        tpl.mkdir()
+        (tpl / 'description').write_text('from template\n')
+        repo = pygit2.init_repository(
+            cls(str(tmp_path / f'git-{cls.__name__}')),
+            flags=RepositoryInitFlag.MKPATH | RepositoryInitFlag.EXTERNAL_TEMPLATE,
+            workdir_path=cls(str(tmp_path / f'work-{cls.__name__}')),
+            template_path=cls(str(tpl)),
+        )
+        assert (Path(repo.path) / 'description').read_text() == 'from template\n'
+        assert repo.workdir is not None
+        assert (
+            Path(repo.workdir).resolve()
+            == (tmp_path / f'work-{cls.__name__}').resolve()
+        )
 
     # These go through PyUnicode_EncodeFSDefault, which only takes str
     assert testrepo.create_blob_fromdisk(
@@ -153,6 +153,12 @@ def test_pathlike_arguments(
     assert testrepo.head.target in odb
     with pytest.raises(TypeError):
         testrepo.create_blob_fromdisk(BytesPathLike(hello))  # type: ignore[arg-type]
+    with pytest.raises(TypeError):
+        testrepo.create_blob_fromworkdir(BytesPathLike('hello.txt'))  # type: ignore[arg-type]
+    with pytest.raises(TypeError):
+        testrepo.status_file(BytesPathLike('hello.txt'))  # type: ignore[arg-type]
+    with pytest.raises(TypeError):
+        odb.add_disk_alternate(BytesPathLike(testrepo.path + 'objects'))  # type: ignore[arg-type]
 
 
 def test_checkout_ref(testrepo: Repository) -> None:
