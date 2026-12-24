@@ -1,6 +1,26 @@
 # 1.22.0 (UNRELEASED)
 
-- Replace deprecated libgit2 calls with their libgit2 1.9 equivalents
+- Add `Repository.merge_bases()`
+  [#1529](https://github.com/libgit2/pygit2/pull/1529)
+
+- Fix `status()` reporting ignored files with `untracked_files="no"`
+  [#1530](https://github.com/libgit2/pygit2/pull/1530)
+
+- Accept `os.PathLike` in more `Repository` methods typing
+  [#1307](https://github.com/libgit2/pygit2/issues/1307)
+  [#1532](https://github.com/libgit2/pygit2/pull/1532)
+  [#1534](https://github.com/libgit2/pygit2/pull/1534)
+
+- Fix `Repository.checkout()` with an outdated `Reference` object
+  [#1355](https://github.com/libgit2/pygit2/issues/1355)
+  [#1533](https://github.com/libgit2/pygit2/pull/1533)
+
+- Fix `Repository.checkout()` not updating `HEAD` when `paths=None`
+  [#1535](https://github.com/libgit2/pygit2/pull/1535)
+
+- Fix git-show recipe for root commits
+  [#1201](https://github.com/libgit2/pygit2/issues/1201)
+  [#1531](https://github.com/libgit2/pygit2/pull/1531)
 
 Breaking changes:
 
