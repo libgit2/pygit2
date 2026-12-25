@@ -71,6 +71,13 @@ pgit_borrow_fsdefault(PyObject *value, PyObject **tvalue)
         return NULL;
     }
 
+    /* Check here, PyPy's PyUnicode_EncodeFSDefault raises AttributeError */
+    if (!PyUnicode_Check(str)) {
+        Error_type_error("expected str or os.PathLike[str], not %.200s", str);
+        Py_DECREF(str);
+        return NULL;
+    }
+
     PyObject *bytes = PyUnicode_EncodeFSDefault(str);
     Py_DECREF(str);
     if (bytes == NULL) {

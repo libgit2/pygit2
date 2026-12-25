@@ -151,16 +151,18 @@ def test_pathlike_arguments(
     odb = Odb()
     odb.add_disk_alternate(StrPathLike(testrepo.path + 'objects'))
     assert testrepo.head.target in odb
-    # PyPy's PyUnicode_EncodeFSDefault raises AttributeError instead
-    bytes_error = (TypeError, AttributeError)
-    with pytest.raises(bytes_error):
+    with pytest.raises(TypeError, match='not bytes'):
         testrepo.create_blob_fromdisk(BytesPathLike(hello))  # type: ignore[arg-type]
-    with pytest.raises(bytes_error):
+    with pytest.raises(TypeError, match='not bytes'):
         testrepo.create_blob_fromworkdir(BytesPathLike('hello.txt'))  # type: ignore[arg-type]
-    with pytest.raises(bytes_error):
+    with pytest.raises(TypeError, match='not bytes'):
         testrepo.status_file(BytesPathLike('hello.txt'))  # type: ignore[arg-type]
-    with pytest.raises(bytes_error):
+    with pytest.raises(TypeError, match='not bytes'):
         odb.add_disk_alternate(BytesPathLike(testrepo.path + 'objects'))  # type: ignore[arg-type]
+    with pytest.raises(TypeError, match='not bytes'):
+        testrepo.status_file(b'hello.txt')  # type: ignore[arg-type]
+    with pytest.raises(TypeError, match='not bytes'):
+        testrepo.lookup_reference(b'refs/heads/master')  # type: ignore[arg-type]
 
 
 def test_checkout_ref(testrepo: Repository) -> None:
