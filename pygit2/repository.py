@@ -622,8 +622,9 @@ class BaseRepository(_Repository):
             None, a str (that refers to an Object, see revparse_single()) or a
             Reference object.
             If None, b must be None, too. In this case the working directory is
-            compared with the index. Otherwise the referred object is compared to
-            'b'.
+            compared with the index (unless 'cached' is True, in which case the
+            index is compared with the last commit). Otherwise the referred object
+            is compared to 'b'.
 
         b
             None, a str (that refers to an Object, see revparse_single()) or a
@@ -681,9 +682,13 @@ class BaseRepository(_Repository):
         if isinstance(a, Tree) and isinstance(b, Tree):
             return a.diff_to_tree(b, **options)  # type: ignore[arg-type]
 
-        # Case 2: Index to workdir
+        # Case 2: Index to workdir, or last commit to index
         elif a is None and b is None:
-            return self.index.diff_to_workdir(**options)
+            if cached:
+                head = None if self.head_is_unborn else self.head.peel(Tree)
+                return self.index.diff_to_tree(head, **options)
+            else:
+                return self.index.diff_to_workdir(**options)
 
         # Case 3: Diff tree to index or workdir
         elif isinstance(a, Tree) and b is None:

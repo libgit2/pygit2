@@ -186,6 +186,32 @@ def test_diff_empty_index(dirtyrepo: Repository) -> None:
     files = [patch.delta.new_file.path for patch in diff_safeiter(diff)]
     assert DIFF_HEAD_TO_INDEX_EXPECTED == files
 
+    diff = repo.diff(cached=True)
+    files = [patch.delta.new_file.path for patch in diff_safeiter(diff)]
+    assert DIFF_HEAD_TO_INDEX_EXPECTED == files
+
+
+def test_diff_cached_flags(dirtyrepo: Repository) -> None:
+    diff = dirtyrepo.diff(cached=True)
+    statuses = {delta.new_file.path: delta.status for delta in diff.deltas}
+    assert statuses['staged_new'] == DeltaStatus.ADDED
+
+    diff = dirtyrepo.diff(cached=True, flags=DiffOption.REVERSE)
+    statuses = {delta.new_file.path: delta.status for delta in diff.deltas}
+    assert statuses['staged_new'] == DeltaStatus.DELETED
+
+
+def test_diff_cached_unborn_head(emptyrepo: Repository) -> None:
+    repo = emptyrepo
+    assert repo.head_is_unborn
+    assert len(repo.diff(cached=True)) == 0
+
+    (Path(repo.workdir) / 'new.txt').write_text('new\n')
+    repo.index.add('new.txt')
+    diff = repo.diff(cached=True)
+    files = [patch.delta.new_file.path for patch in diff_safeiter(diff)]
+    assert files == ['new.txt']
+
 
 def test_workdir_to_tree(dirtyrepo: Repository) -> None:
     repo = dirtyrepo

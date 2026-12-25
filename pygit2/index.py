@@ -335,7 +335,7 @@ class Index:
 
     def diff_to_tree(
         self,
-        tree: Tree,
+        tree: Tree | None,
         flags: DiffOption = DiffOption.NORMAL,
         context_lines: int = 3,
         interhunk_lines: int = 0,
@@ -347,7 +347,7 @@ class Index:
         Parameters:
 
         tree
-            The tree to diff.
+            The tree to diff. If None, the index is compared to an empty tree.
 
         flags
             A combination of enums.DiffOption constants.
@@ -364,8 +364,8 @@ class Index:
         if repo is None:
             raise ValueError('diff needs an associated repository')
 
-        if not isinstance(tree, Tree):
-            raise TypeError('tree must be a Tree')
+        if tree is not None and not isinstance(tree, Tree):
+            raise TypeError('tree must be a Tree or None')
 
         copts = ffi.new('git_diff_options *')
         err = C.git_diff_options_init(copts, 1)
@@ -376,7 +376,8 @@ class Index:
         copts.interhunk_lines = interhunk_lines
 
         ctree = ffi.new('git_tree **')
-        ffi.buffer(ctree)[:] = tree._pointer[:]
+        if tree is not None:
+            ffi.buffer(ctree)[:] = tree._pointer[:]
 
         cdiff = ffi.new('git_diff **')
         err = C.git_diff_tree_to_index(cdiff, repo._repo, ctree[0], self._index, copts)
