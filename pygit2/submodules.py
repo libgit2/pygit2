@@ -26,7 +26,6 @@
 from __future__ import annotations
 
 from collections.abc import Iterable, Iterator
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 from ._pygit2 import Oid
@@ -34,7 +33,13 @@ from .callbacks import RemoteCallbacks, git_fetch_options
 from .enums import SubmoduleIgnore, SubmoduleStatus
 from .errors import AlreadyExistsError, check_error
 from .ffi import C, ffi
-from .utils import decode_fs_path, decode_string, encode_string, oid_from_c
+from .utils import (
+    PathStrOrBytes,
+    decode_fs_path,
+    decode_string,
+    encode_string,
+    oid_from_c,
+)
 
 # Need BaseRepository for type hints, but don't let it cause a circular dependency
 if TYPE_CHECKING:
@@ -190,7 +195,7 @@ class SubmoduleCollection:
     def __init__(self, repository: BaseRepository):
         self._repository = repository
 
-    def __getitem__(self, name: str | Path) -> Submodule:
+    def __getitem__(self, name: PathStrOrBytes) -> Submodule:
         """
         Look up submodule information by name or path.
         Raises KeyError if there is no such submodule.
@@ -202,7 +207,7 @@ class SubmoduleCollection:
         check_error(err)
         return Submodule._from_c(self._repository, csub[0])
 
-    def __contains__(self, name: str) -> bool:
+    def __contains__(self, name: PathStrOrBytes) -> bool:
         return self.get(name) is not None
 
     def __iter__(self) -> Iterator[Submodule]:
@@ -210,7 +215,7 @@ class SubmoduleCollection:
         for s in self._repository.listall_submodules():
             yield self[s]
 
-    def get(self, name: str) -> Submodule | None:
+    def get(self, name: PathStrOrBytes) -> Submodule | None:
         """
         Look up submodule information by name or path.
         Unlike __getitem__, this returns None if the submodule is not found.
@@ -227,7 +232,7 @@ class SubmoduleCollection:
     def add(
         self,
         url: str,
-        path: str,
+        path: PathStrOrBytes,
         link: bool = True,
         callbacks: RemoteCallbacks | None = None,
         depth: int = 0,

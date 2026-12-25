@@ -62,6 +62,31 @@ def test_lookup_submodule_aspath(repo: Repository) -> None:
     assert s is not None
 
 
+def test_submodule_pathlike(repo: Repository) -> None:
+    class StrPathLike:
+        def __init__(self, path: str) -> None:
+            self.path = path
+
+        def __fspath__(self) -> str:
+            return self.path
+
+    class BytesPathLike:
+        def __init__(self, path: str) -> None:
+            self.path = path.encode()
+
+        def __fspath__(self) -> bytes:
+            return self.path
+
+    # A local clone source, so add() needs no network
+    url = repo.workdir
+    for cls in (StrPathLike, BytesPathLike):
+        assert repo.submodules[cls(SUBM_PATH)] is not None
+        assert repo.submodules.get(cls(SUBM_PATH)) is not None
+        assert cls(SUBM_PATH) in repo.submodules
+        sm = repo.submodules.add(url, cls(f'sm-{cls.__name__}'))
+        assert sm.path == f'sm-{cls.__name__}'
+
+
 def test_lookup_missing_submodule(repo: Repository) -> None:
     with pytest.raises(KeyError):
         repo.submodules['does-not-exist']

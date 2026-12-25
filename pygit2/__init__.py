@@ -153,9 +153,9 @@ def init_repository(
     bare: bool = False,
     flags: enums.RepositoryInitFlag = enums.RepositoryInitFlag.MKPATH,
     mode: int | enums.RepositoryInitMode = enums.RepositoryInitMode.SHARED_UMASK,
-    workdir_path: str | None = None,
+    workdir_path: str | bytes | os.PathLike[str] | os.PathLike[bytes] | None = None,
     description: str | None = None,
-    template_path: str | None = None,
+    template_path: str | bytes | os.PathLike[str] | os.PathLike[bytes] | None = None,
     initial_head: str | None = None,
     origin_url: str | None = None,
 ) -> Repository:
@@ -176,8 +176,8 @@ def init_repository(
     The *mode* parameter may be any of the predefined modes in
     enums.RepositoryInitMode (SHARED_UMASK being the default), or a custom int.
 
-    The *workdir_path*, *description*, *template_path*, *initial_head* and
-    *origin_url* are all strings.
+    The *workdir_path* and *template_path* are paths; *description*,
+    *initial_head* and *origin_url* are strings.
 
     If a repository already exists at *path*, it may be opened successfully but
     you must not rely on that behavior and should use the Repository

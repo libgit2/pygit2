@@ -138,7 +138,7 @@ Odb_as_iter(Odb *self)
 
 
 PyDoc_STRVAR(Odb_add_disk_alternate__doc__,
-  "add_disk_alternate(path: str)\n"
+  "add_disk_alternate(path: str | os.PathLike)\n"
   "\n"
   "Adds a path on disk as an alternate backend for objects.\n"
   "Alternate backends are checked for objects only *after* the main backends\n"

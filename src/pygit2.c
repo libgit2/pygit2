@@ -99,7 +99,7 @@ extern PyTypeObject FilterSourceType;
 
 
 PyDoc_STRVAR(discover_repository__doc__,
-  "discover_repository(path: str, across_fs: bool = False[, ceiling_dirs: str]) -> str\n"
+  "discover_repository(path: str | bytes | os.PathLike, across_fs: bool = False[, ceiling_dirs: str | bytes | os.PathLike]) -> str | None\n"
   "\n"
   "Look for a git repository and return its path. If not found returns None.");
 
@@ -146,7 +146,7 @@ discover_repository(PyObject *self, PyObject *args)
 };
 
 PyDoc_STRVAR(hashfile__doc__,
-    "hashfile(path: str) -> Oid\n"
+    "hashfile(path: str | bytes | os.PathLike) -> Oid\n"
     "\n"
     "Returns the oid of a new blob from a file path without actually writing\n"
     "to the odb.");
@@ -198,7 +198,7 @@ hash(PyObject *self, PyObject *args)
 
 
 PyDoc_STRVAR(init_file_backend__doc__,
-  "init_file_backend(path: str, flags: int = 0) -> object\n"
+  "init_file_backend(path: str | bytes | os.PathLike, flags: int = 0) -> object\n"
   "\n"
   "Open repo backend given path.");
 PyObject *
