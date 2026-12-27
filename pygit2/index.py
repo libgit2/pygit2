@@ -30,7 +30,7 @@ from os import PathLike
 
 # Import from pygit2
 from ._pygit2 import Diff, Oid, Tree
-from .enums import DiffOption, FileMode
+from .enums import DiffOption, FileMode, IndexAddOption
 from .errors import check_error
 from .ffi import C, ffi
 from .utils import (
@@ -220,15 +220,21 @@ class Index:
             err = C.git_index_remove_all(self._index, arr.ptr, ffi.NULL, ffi.NULL)
             check_error(err, io=True)
 
-    def add_all(self, pathspecs: None | list[str | PathLike[str]] = None) -> None:
+    def add_all(
+        self,
+        pathspecs: None | list[str | PathLike[str]] = None,
+        flags: IndexAddOption = IndexAddOption.DEFAULT,
+    ) -> None:
         """Add or update index entries matching files in the working directory.
 
         If pathspecs are specified, only files matching those pathspecs will
-        be added.
+        be added. Pass enums.IndexAddOption.FORCE to include ignored files.
         """
         pathspecs = pathspecs or []
         with StrArray(pathspecs) as arr:
-            err = C.git_index_add_all(self._index, arr.ptr, 0, ffi.NULL, ffi.NULL)
+            err = C.git_index_add_all(
+                self._index, arr.ptr, int(flags), ffi.NULL, ffi.NULL
+            )
             check_error(err, io=True)
 
     def add(self, path_or_entry: 'IndexEntry | str | PathLike[str]') -> None:
