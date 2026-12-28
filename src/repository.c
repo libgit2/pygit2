@@ -2086,10 +2086,13 @@ Repository_notes(Repository *self, PyObject *args)
 
 
 PyDoc_STRVAR(Repository_create_note__doc__,
-  "create_note(message: str, author: Signature, committer: Signature, annotated_id: str, ref: str = \"refs/notes/commits\", force: bool = False) -> Oid\n"
+  "create_note(message: str | bytes, author: Signature, committer: Signature, annotated_id: str, ref: str = \"refs/notes/commits\", force: bool = False) -> Oid\n"
   "\n"
   "Create a new note for an object, return its SHA-ID."
-  "If no ref is given 'refs/notes/commits' will be used.");
+  "If no ref is given 'refs/notes/commits' will be used.\n"
+  "\n"
+  "The message may be bytes, which are stored unchanged, to write a note\n"
+  "that is not UTF-8 encoded. It cannot contain null bytes.");
 
 PyObject *
 Repository_create_note(Repository *self, PyObject* args)
@@ -2098,14 +2101,23 @@ Repository_create_note(Repository *self, PyObject* args)
     char *annotated = NULL, *message = NULL, *ref = "refs/notes/commits";
     int err = GIT_ERROR;
     unsigned int force = 0;
+    PyObject *py_message;
     Signature *py_author, *py_committer;
 
-    if (!PyArg_ParseTuple(args, "sO!O!s|si",
-                          &message,
+    if (!PyArg_ParseTuple(args, "OO!O!s|si",
+                          &py_message,
                           &SignatureType, &py_author,
                           &SignatureType, &py_committer,
                           &annotated, &ref, &force))
         return NULL;
+
+    // Both ways raise ValueError if the message has embedded null bytes
+    if (PyBytes_Check(py_message)) {
+        if (PyBytes_AsStringAndSize(py_message, &message, NULL) < 0)
+            return NULL;
+    } else if (!PyArg_Parse(py_message, "s", &message)) {
+        return NULL;
+    }
 
     err = git_oid_fromstr(&annotated_id, annotated);
     if (err < 0)

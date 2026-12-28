@@ -57,6 +57,35 @@ def test_create_note(barerepo: Repository) -> None:
     assert NOTE[1].encode() == note.data
 
 
+def test_create_note_bytes(barerepo: Repository) -> None:
+    annotated_id = barerepo.revparse_single('HEAD~3').id
+    author = committer = Signature('Foo bar', 'foo@bar.com', 12346, 0)
+    message = 'caf\xe9\n'.encode('latin-1')  # Not valid UTF-8
+    note_id = barerepo.create_note(message, author, committer, str(annotated_id))
+
+    note = barerepo[note_id]
+    assert isinstance(note, Blob)
+    assert message == note.data
+    assert note_id == barerepo.lookup_note(str(annotated_id)).id
+
+
+@pytest.mark.parametrize('message', ['foo\0bar', b'foo\0bar'])
+def test_create_note_null_byte(barerepo: Repository, message: str | bytes) -> None:
+    annotated_id = barerepo.revparse_single('HEAD~3').id
+    author = committer = Signature('Foo bar', 'foo@bar.com', 12346, 0)
+    with pytest.raises(ValueError):
+        barerepo.create_note(message, author, committer, str(annotated_id))
+    with pytest.raises(KeyError):
+        barerepo.lookup_note(str(annotated_id))
+
+
+def test_create_note_bad_message_type(barerepo: Repository) -> None:
+    annotated_id = barerepo.revparse_single('HEAD~3').id
+    author = committer = Signature('Foo bar', 'foo@bar.com', 12346, 0)
+    with pytest.raises(TypeError):
+        barerepo.create_note(None, author, committer, str(annotated_id))  # type: ignore[arg-type]
+
+
 def test_lookup_note(barerepo: Repository) -> None:
     annotated_id = str(barerepo.head.target)
     note = barerepo.lookup_note(annotated_id)
