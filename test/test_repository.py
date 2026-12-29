@@ -518,8 +518,10 @@ def test_reset_soft(testrepo: Repository) -> None:
 
     # soft reset will keep changes in the index
     diff = testrepo.diff(cached=True)
-    with pytest.raises(KeyError):
-        diff[0]
+    assert diff.patch is not None
+    assert 'hola mundo\n' in diff.patch
+    assert 'bonjour le monde\n' in diff.patch
+    assert len(testrepo.diff()) == 0
 
 
 def test_reset_mixed(testrepo: Repository) -> None:
@@ -539,8 +541,9 @@ def test_reset_mixed(testrepo: Repository) -> None:
     assert 'hola mundo\n' in lines
     assert 'bonjour le monde\n' in lines
 
-    # mixed reset will set the index to match working copy
-    diff = testrepo.diff(cached=True)
+    # mixed reset will set the index to match the commit
+    assert len(testrepo.diff(cached=True)) == 0
+    diff = testrepo.diff()
     assert diff.patch is not None
     assert 'hola mundo\n' in diff.patch
     assert 'bonjour le monde\n' in diff.patch
