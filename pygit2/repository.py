@@ -391,8 +391,8 @@ class BaseRepository(_Repository):
         """Convert a reference-like short name "ref-ish" to a valid
         (commit, reference) pair.
 
-        If ref-ish points to a commit, the reference element of the result
-        will be None.
+        If ref-ish resolves to a Reference, returns its peeled commit and the
+        Reference; otherwise returns (revparse_single(refish), None).
 
         Examples::
 
@@ -619,23 +619,24 @@ class BaseRepository(_Repository):
         Keyword arguments:
 
         a
-            None, a str (that refers to an Object, see revparse_single()) or a
-            Reference object.
+            None, a Reference, an Object (Commit, Tree, or Blob), an Oid, or a
+            str or bytes revspec (see revparse_single()).
             If None, b must be None, too. In this case the working directory is
             compared with the index (unless 'cached' is True, in which case the
             index is compared with the last commit). Otherwise the referred object
             is compared to 'b'.
 
         b
-            None, a str (that refers to an Object, see revparse_single()) or a
-            Reference object.
+            None, a Reference, an Object (Commit, Tree, or Blob), an Oid, or a
+            str or bytes revspec (see revparse_single()).
             If None, the working directory is compared to 'a'. (except
             'cached' is True, in which case the index is compared to 'a').
             Otherwise the referred object is compared to 'a'
 
         cached
-            If 'b' is None, by default the working directory is compared to 'a'.
-            If 'cached' is set to True, the index/staging area is used for comparing.
+            If True when 'b' is None, compare with the index instead of the
+            working directory; with 'a' also None, compare the last commit (or
+            an empty tree if unborn) with the index.
 
         flags
             A combination of enums.DiffOption constants.
@@ -905,8 +906,9 @@ class BaseRepository(_Repository):
         file_flags
             A combination of enums.MergeFileFlag constants.
 
-        Both "ours" and "theirs" can be any object which peels to a commit or
-        the id (string or Oid) of an object which peels to a commit.
+        Both "ours" and "theirs" can be a Commit, another object which peels to
+        a commit (such as a Tag), or the Oid (or hex string OID prefix) of a
+        commit.
         """
         ours_ptr = ffi.new('git_commit **')
         theirs_ptr = ffi.new('git_commit **')
@@ -956,10 +958,10 @@ class BaseRepository(_Repository):
             The tree which is the common ancestor between 'ours' and 'theirs'.
 
         ours
-            The commit to take as "ours" or base.
+            The tree to take as "ours" or base.
 
         theirs
-            The commit which will be merged into "ours".
+            The tree which will be merged into "ours".
 
         favor
             An enums.MergeFavor constant specifying how to deal with file-level conflicts.
@@ -1537,6 +1539,10 @@ class BaseRepository(_Repository):
         reinstate_index : bool
             Try to reinstate stashed changes to the index.
 
+        strategy : CheckoutStrategy
+            Checkout strategy flags. Defaults to
+            CheckoutStrategy.SAFE | CheckoutStrategy.RECREATE_MISSING.
+
         callbacks : StashApplyCallbacks
             Optional. Supply a `callbacks` object to get information about
             the progress of the stash application as it is being performed.
@@ -1548,9 +1554,6 @@ class BaseRepository(_Repository):
             Note that this class inherits from CheckoutCallbacks, so you can
             also get information from the checkout part of the unstashing
             process via the callbacks.
-
-        The checkout options may be customized using the same arguments taken by
-        Repository.checkout().
 
         Example::
 
@@ -1610,7 +1613,7 @@ class BaseRepository(_Repository):
         """
         Write treeish into an archive.
 
-        If no timestamp is provided and 'treeish' is a commit, its committer
+        If timestamp is omitted (or 0) and 'treeish' is a commit, its committer
         timestamp will be used. Otherwise the current time will be used.
 
         All path names in the archive are added to 'prefix', which defaults to
@@ -1619,7 +1622,7 @@ class BaseRepository(_Repository):
         Parameters:
 
         treeish
-            The treeish to write.
+            A tree-ish Object, an Oid, or a hex string OID (prefix).
 
         archive
             An archive from the 'tarfile' module.

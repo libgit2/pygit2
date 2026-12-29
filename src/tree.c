@@ -280,9 +280,11 @@ Tree_diff_to_index(Tree *self, PyObject *args, PyObject *kwds)
     PyObject *py_idx;
     int err;
 
-    if (!PyArg_ParseTuple(args, "O|IHH", &py_idx, &opts.flags,
-                                        &opts.context_lines,
-                                        &opts.interhunk_lines))
+    char *keywords[] = {"index", "flags", "context_lines", "interhunk_lines", NULL};
+
+    if (!PyArg_ParseTupleAndKeywords(args, kwds, "O|IHH", keywords, &py_idx,
+                                     &opts.flags, &opts.context_lines,
+                                     &opts.interhunk_lines))
         return NULL;
 
     /* Check whether the first argument is an index.
@@ -329,13 +331,13 @@ error:
 
 
 PyDoc_STRVAR(Tree_diff_to_tree__doc__,
-  "diff_to_tree([tree: Tree, flags: enums.DiffOption = enums.DiffOption.NORMAL, context_lines: int = 3, interhunk_lines: int = 0, swap: bool = False]) -> Diff\n"
+  "diff_to_tree([obj: Tree, flags: enums.DiffOption = enums.DiffOption.NORMAL, context_lines: int = 3, interhunk_lines: int = 0, swap: bool = False]) -> Diff\n"
   "\n"
   "Show the changes between two trees.\n"
   "\n"
   "Parameters:\n"
   "\n"
-  "tree: :py:class:`~pygit2.Tree`\n"
+  "obj: :py:class:`~pygit2.Tree`\n"
   "    The tree to diff. If no tree is given the empty tree will be used\n"
   "    instead.\n"
   "\n"

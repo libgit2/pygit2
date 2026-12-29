@@ -201,6 +201,24 @@ def test_diff_cached_flags(dirtyrepo: Repository) -> None:
     assert statuses['staged_new'] == DeltaStatus.DELETED
 
 
+def test_tree_diff_to_index_keywords(dirtyrepo: Repository) -> None:
+    repo = dirtyrepo
+    head = repo.head.peel(pygit2.Tree)
+
+    diff = head.diff_to_index(index=repo.index, flags=DiffOption.REVERSE)
+    statuses = {delta.new_file.path: delta.status for delta in diff.deltas}
+    assert statuses['staged_new'] == DeltaStatus.DELETED
+
+    diff = repo.diff('HEAD', cached=True, flags=DiffOption.REVERSE)
+    statuses = {delta.new_file.path: delta.status for delta in diff.deltas}
+    assert statuses['staged_new'] == DeltaStatus.DELETED
+
+    assert (
+        head.diff_to_index(repo.index, context_lines=1, interhunk_lines=1).patch
+        == head.diff_to_index(repo.index, DiffOption.NORMAL, 1, 1).patch
+    )
+
+
 def test_diff_cached_unborn_head(emptyrepo: Repository) -> None:
     repo = emptyrepo
     assert repo.head_is_unborn

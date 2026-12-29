@@ -324,7 +324,7 @@ Repository_git_object_lookup_prefix(Repository *self, PyObject *key)
 
 
 PyDoc_STRVAR(Repository_lookup_branch__doc__,
-  "lookup_branch(branch_name: str, branch_type: BranchType = BranchType.LOCAL) -> Branch\n"
+  "lookup_branch(branch_name: str | bytes, branch_type: BranchType = BranchType.LOCAL) -> Branch | None\n"
   "\n"
   "Returns the Git reference for the given branch name (local or remote).\n"
   "If branch_type is BranchType.REMOTE, you must include the remote name\n"
@@ -401,15 +401,15 @@ Repository_revparse_single(Repository *self, PyObject *py_spec)
 
 
 PyDoc_STRVAR(Repository_revparse_ext__doc__,
-  "revparse_ext(revision: str) -> tuple[Object, Reference]\n"
+  "revparse_ext(revision: str) -> tuple[Object, Reference | None]\n"
   "\n"
-  "Find a single object and intermediate reference, as specified by a revision\n"
-  "string. See `man gitrevisions`, or the documentation for `git rev-parse`\n"
+  "Find a single object and reference, as specified by a revision string.\n"
+  "See `man gitrevisions`, or the documentation for `git rev-parse`\n"
   "for information on the syntax accepted.\n"
   "\n"
-  "In some cases (@{<-n>} or <branchname>@{upstream}), the expression may\n"
-  "point to an intermediate reference, which is returned in the second element\n"
-  "of the result tuple.");
+  "The second element of the result tuple is the resolved reference (such as\n"
+  "a branch name, @{<-n>} or <branchname>@{upstream}), or None when no\n"
+  "reference is involved (for example, for a hex object id).");
 
 PyObject *
 Repository_revparse_ext(Repository *self, PyObject *py_spec)
@@ -548,7 +548,7 @@ Repository_descendant_of(Repository *self, PyObject *args)
 }
 
 PyDoc_STRVAR(Repository_merge_base__doc__,
-  "merge_base(oid1: Oid, oid2: Oid) -> Oid\n"
+  "merge_base(oid1: Oid, oid2: Oid) -> Oid | None\n"
   "\n"
   "Find as good common ancestors as possible for a merge.\n"
   "Returns None if there is no merge base between the commits");
@@ -697,7 +697,7 @@ out:
 
 
 PyDoc_STRVAR(Repository_merge_base_many__doc__,
-  "merge_base_many(oids: list[Oid]) -> Oid\n"
+  "merge_base_many(oids: list[Oid]) -> Oid | None\n"
   "\n"
   "Find as good common ancestors as possible for an n-way merge.\n"
   "Returns None if there is no merge base between the commits");
@@ -709,7 +709,7 @@ Repository_merge_base_many(Repository *self, PyObject *args)
 }
 
 PyDoc_STRVAR(Repository_merge_base_octopus__doc__,
-  "merge_base_octopus(oids: list[Oid]) -> Oid\n"
+  "merge_base_octopus(oids: list[Oid]) -> Oid | None\n"
   "\n"
   "Find as good common ancestors as possible for an n-way octopus merge.\n"
   "Returns None if there is no merge base between the commits");
@@ -1072,7 +1072,7 @@ cleanup:
 
 
 PyDoc_STRVAR(Repository_create_commit__doc__,
-  "create_commit(reference_name: str, author: Signature, committer: Signature, message: bytes | str, tree: Oid, parents: list[Oid][, encoding: str]) -> Oid\n"
+  "create_commit(reference_name: str | None, author: Signature, committer: Signature, message: bytes | str, tree: Oid, parents: list[Oid][, encoding: str]) -> Oid\n"
   "\n"
   "Create a new commit object, return its oid.");
 
@@ -2157,7 +2157,7 @@ PyDoc_STRVAR(Repository_reset__doc__,
     "    * SOFT: resets head to point to oid, but does not modify\n"
     "      working copy, and leaves the changes in the index.\n"
     "    * MIXED: resets head to point to oid, but does not modify\n"
-    "      working copy. It empties the index too.\n"
+    "      the working copy. It resets the index to match oid.\n"
     "    * HARD: resets head to point to oid, and resets too the\n"
     "      working copy and the content of the index.\n");
 
@@ -2316,8 +2316,8 @@ out:
 PyDoc_STRVAR(Repository_apply__doc__,
   "apply(diff: Diff, location: ApplyLocation = ApplyLocation.WORKDIR)\n"
   "\n"
-  "Applies the given Diff object to HEAD, writing the results into the\n"
-  "working directory, the index, or both.\n"
+  "Applies the given Diff object to the working directory, the index, or both,\n"
+  "depending on location.\n"
   "\n"
   "Parameters:\n"
   "\n"
@@ -2353,7 +2353,8 @@ Repository_apply(Repository *self, PyObject *args, PyObject *kwds)
 PyDoc_STRVAR(Repository_applies__doc__,
   "applies(diff: Diff, location: int = GIT_APPLY_LOCATION_INDEX, raise_error: bool = False) -> bool\n"
   "\n"
-  "Tests if the given patch will apply to HEAD, without writing it.\n"
+  "Tests if the given patch will apply to the working directory, the index, or\n"
+  "both, depending on location, without writing it.\n"
   "\n"
   "Parameters:\n"
   "\n"
