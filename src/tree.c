@@ -234,7 +234,7 @@ Tree_diff_to_workdir(Tree *self, PyObject *args, PyObject *kwds)
 
     char *keywords[] = {"flags", "context_lines", "interhunk_lines", NULL};
 
-    if (!PyArg_ParseTupleAndKeywords(args, kwds, "|IHH", keywords, &opts.flags,
+    if (!PyArg_ParseTupleAndKeywords(args, kwds, "|III", keywords, &opts.flags,
                                      &opts.context_lines, &opts.interhunk_lines))
         return NULL;
 
@@ -282,7 +282,7 @@ Tree_diff_to_index(Tree *self, PyObject *args, PyObject *kwds)
 
     char *keywords[] = {"index", "flags", "context_lines", "interhunk_lines", NULL};
 
-    if (!PyArg_ParseTupleAndKeywords(args, kwds, "O|IHH", keywords, &py_idx,
+    if (!PyArg_ParseTupleAndKeywords(args, kwds, "O|III", keywords, &py_idx,
                                      &opts.flags, &opts.context_lines,
                                      &opts.interhunk_lines))
         return NULL;
@@ -366,7 +366,7 @@ Tree_diff_to_tree(Tree *self, PyObject *args, PyObject *kwds)
 
     Tree *other = NULL;
 
-    if (!PyArg_ParseTupleAndKeywords(args, kwds, "|O!IHHi", keywords,
+    if (!PyArg_ParseTupleAndKeywords(args, kwds, "|O!IIIi", keywords,
                                      &TreeType, &other, &opts.flags,
                                      &opts.context_lines,
                                      &opts.interhunk_lines, &swap))

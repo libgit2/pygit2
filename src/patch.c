@@ -125,7 +125,7 @@ Patch_create_from(PyObject *self, PyObject *args, PyObject *kwds)
                       "flag", "context_lines", "interhunk_lines",
                       NULL};
 
-  if (!PyArg_ParseTupleAndKeywords(args, kwds, "OO|zzIHH", keywords,
+  if (!PyArg_ParseTupleAndKeywords(args, kwds, "OO|zzIII", keywords,
                                    &oldobj, &newobj, &old_as_path, &new_as_path,
                                    &opts.flags, &opts.context_lines,
                                    &opts.interhunk_lines))

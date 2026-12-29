@@ -236,7 +236,8 @@ def f(a, b):
 GitHub Actions workflows live in `.github/workflows/`:
 
 - **`tests.yml`** — Runs on s390x via QEMU (`uraimo/run-on-arch-action`).
-  Allowed to fail (`continue-on-error`); see issue #812.
+  Allowed to fail (`continue-on-error`), because `test_keypair` and
+  `test_keypair_from_memory` fail there.
 - **`lint.yml`** — Runs `ruff format --diff`, `ruff check`, and
   `sh build.sh mypy`.
 - **`wheels.yml`** — Uses `cibuildwheel` (`~=4.3.1`) to build wheels for Linux

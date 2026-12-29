@@ -219,6 +219,36 @@ def test_tree_diff_to_index_keywords(dirtyrepo: Repository) -> None:
     )
 
 
+def test_diff_numbers_of_lines_32_bits(emptyrepo: Repository) -> None:
+    repo = emptyrepo
+    file = Path(repo.workdir) / 'file.txt'
+    lines = [f'line {i}\n' for i in range(1, 21)]
+    file.write_text(''.join(lines))
+    repo.index.add('file.txt')
+    old = repo[repo.index.write_tree()].peel(pygit2.Tree)
+    lines[4] = lines[14] = 'changed\n'
+    file.write_text(''.join(lines))
+    repo.index.add('file.txt')
+    new = repo[repo.index.write_tree()].peel(pygit2.Tree)
+    old_blob = old['file.txt'].peel(pygit2.Blob)
+    new_blob = new['file.txt'].peel(pygit2.Blob)
+
+    n = 0x10000  # the lower 16 bits are zero
+    for c, i, hunks, context in ((0, 0, 2, 0), (n, 0, 1, 18), (0, n, 1, 9)):
+        for patch in (
+            old.diff_to_tree(new, context_lines=c, interhunk_lines=i)[0],
+            old.diff_to_index(repo.index, context_lines=c, interhunk_lines=i)[0],
+            old.diff_to_workdir(context_lines=c, interhunk_lines=i)[0],
+            old_blob.diff(new_blob, context_lines=c, interhunk_lines=i),
+            pygit2.Patch.create_from(
+                old_blob, new_blob, context_lines=c, interhunk_lines=i
+            ),
+        ):
+            assert patch is not None
+            assert len(patch.hunks) == hunks
+            assert patch.line_stats == (context, 2, 2)
+
+
 def test_diff_cached_unborn_head(emptyrepo: Repository) -> None:
     repo = emptyrepo
     assert repo.head_is_unborn
