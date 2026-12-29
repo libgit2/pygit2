@@ -63,6 +63,7 @@ API.
 """
 
 # Standard Library
+import codecs
 from collections.abc import Callable, Generator
 from contextlib import contextmanager
 from functools import wraps
@@ -109,6 +110,7 @@ class Payload:
     fetch_options: Any
     push_options: Any
     remote_callbacks: Any
+    _sideband_decoder: codecs.IncrementalDecoder
 
     def __init__(self, **kw: object) -> None:
         for key, value in kw.items():
@@ -443,6 +445,7 @@ def git_fetch_options(
         # Give back control
         payload.fetch_options = opts
         payload._stored_exception = None
+        payload._sideband_decoder = codecs.getincrementaldecoder('utf-8')('replace')
         yield payload
 
 
@@ -504,6 +507,7 @@ def git_push_options(
         # Give back control
         payload.push_options = opts
         payload._stored_exception = None
+        payload._sideband_decoder = codecs.getincrementaldecoder('utf-8')('replace')
         yield payload
 
 
@@ -682,8 +686,12 @@ def _sideband_progress_cb(string, length, data):
     if not sideband_progress:
         return 0
 
-    s = ffi.string(string, length).decode('utf-8')
-    sideband_progress(s)
+    # The text comes in chunks of arbitrary size: a character may be split, its
+    # first bytes are kept in the decoder until the next chunk. And it may not
+    # be UTF-8, it is whatever a hook in the server prints.
+    s = data._sideband_decoder.decode(ffi.string(string, length))
+    if s:
+        sideband_progress(s)
     return 0
 
 
