@@ -199,6 +199,7 @@ def test_merge_commits_favor(mergerepo: Repository) -> None:
 def test_merge_trees(mergerepo: Repository) -> None:
     branch_id = pygit2.Oid(hex='03490f16b15a09913edb3a067a3dc67fbb8d41f1')
     ancestor_id = mergerepo.merge_base(mergerepo.head.target, branch_id)
+    assert ancestor_id is not None
 
     merge_index = mergerepo.merge_trees(ancestor_id, mergerepo.head.target, branch_id)
     assert merge_index.conflicts is None
@@ -215,6 +216,7 @@ def test_merge_trees(mergerepo: Repository) -> None:
 def test_merge_trees_favor(mergerepo: Repository) -> None:
     branch_head_hex = '1b2bae55ac95a4be3f8983b86cd579226d0eb247'
     ancestor_id = mergerepo.merge_base(mergerepo.head.target, branch_head_hex)
+    assert ancestor_id is not None
     merge_index = mergerepo.merge_trees(
         ancestor_id, mergerepo.head.target, branch_head_hex, favor=MergeFavor.OURS
     )
@@ -271,6 +273,7 @@ def test_merge_many(mergerepo: Repository) -> None:
     branch_head_hex = '03490f16b15a09913edb3a067a3dc67fbb8d41f1'
     branch_id = mergerepo[branch_head_hex].id
     ancestor_id = mergerepo.merge_base_many([mergerepo.head.target, branch_id])
+    assert ancestor_id is not None
 
     merge_index = mergerepo.merge_trees(
         ancestor_id, mergerepo.head.target, branch_head_hex
@@ -290,6 +293,7 @@ def test_merge_octopus(mergerepo: Repository) -> None:
     branch_head_hex = '03490f16b15a09913edb3a067a3dc67fbb8d41f1'
     branch_id = mergerepo[branch_head_hex].id
     ancestor_id = mergerepo.merge_base_octopus([mergerepo.head.target, branch_id])
+    assert ancestor_id is not None
 
     merge_index = mergerepo.merge_trees(
         ancestor_id, mergerepo.head.target, branch_head_hex

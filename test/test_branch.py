@@ -166,11 +166,15 @@ def test_branches_with_commit(testrepo: Repository) -> None:
 
 
 def test_lookup_branch_local(testrepo: Repository) -> None:
-    assert testrepo.lookup_branch('master').target == LAST_COMMIT
-    assert testrepo.lookup_branch(b'master').target == LAST_COMMIT
+    for name in ('master', b'master'):
+        branch = testrepo.lookup_branch(name)
+        assert branch is not None
+        assert branch.target == LAST_COMMIT
 
-    assert testrepo.lookup_branch('i18n', BranchType.LOCAL).target == I18N_LAST_COMMIT
-    assert testrepo.lookup_branch(b'i18n', BranchType.LOCAL).target == I18N_LAST_COMMIT
+    for name in ('i18n', b'i18n'):
+        branch = testrepo.lookup_branch(name, BranchType.LOCAL)
+        assert branch is not None
+        assert branch.target == I18N_LAST_COMMIT
 
     assert testrepo.lookup_branch('not-exists') is None
     assert testrepo.lookup_branch(b'not-exists') is None
@@ -205,6 +209,7 @@ def test_create_branch(testrepo: Repository) -> None:
 
 def test_delete(testrepo: Repository) -> None:
     branch = testrepo.lookup_branch('i18n')
+    assert branch is not None
     branch.delete()
 
     assert testrepo.lookup_branch('i18n') is None
@@ -212,6 +217,7 @@ def test_delete(testrepo: Repository) -> None:
 
 def test_cant_delete_master(testrepo: Repository) -> None:
     branch = testrepo.lookup_branch('master')
+    assert branch is not None
 
     with pytest.raises(pygit2.GitError):
         branch.delete()
@@ -219,6 +225,7 @@ def test_cant_delete_master(testrepo: Repository) -> None:
 
 def test_branch_is_head_returns_true_if_branch_is_head(testrepo: Repository) -> None:
     branch = testrepo.lookup_branch('master')
+    assert branch is not None
     assert branch.is_head()
 
 
@@ -226,6 +233,7 @@ def test_branch_is_head_returns_false_if_branch_is_not_head(
     testrepo: Repository,
 ) -> None:
     branch = testrepo.lookup_branch('i18n')
+    assert branch is not None
     assert not branch.is_head()
 
 
@@ -233,6 +241,7 @@ def test_branch_is_checked_out_returns_true_if_branch_is_checked_out(
     testrepo: Repository,
 ) -> None:
     branch = testrepo.lookup_branch('master')
+    assert branch is not None
     assert branch.is_checked_out()
 
 
@@ -240,40 +249,49 @@ def test_branch_is_checked_out_returns_false_if_branch_is_not_checked_out(
     testrepo: Repository,
 ) -> None:
     branch = testrepo.lookup_branch('i18n')
+    assert branch is not None
     assert not branch.is_checked_out()
 
 
 def test_branch_rename_succeeds(testrepo: Repository) -> None:
     branch = testrepo.lookup_branch('i18n')
+    assert branch is not None
     assert branch.rename('new-branch').target == I18N_LAST_COMMIT
-    assert testrepo.lookup_branch('new-branch').target == I18N_LAST_COMMIT
+    new_branch = testrepo.lookup_branch('new-branch')
+    assert new_branch is not None
+    assert new_branch.target == I18N_LAST_COMMIT
 
 
 def test_branch_rename_fails_if_destination_already_exists(
     testrepo: Repository,
 ) -> None:
     original_branch = testrepo.lookup_branch('i18n')
+    assert original_branch is not None
     with pytest.raises(ValueError):
         original_branch.rename('master')
 
 
 def test_branch_rename_not_fails_if_force_is_true(testrepo: Repository) -> None:
     branch = testrepo.lookup_branch('master')
+    assert branch is not None
     assert branch.rename('i18n', True).target == LAST_COMMIT
 
 
 def test_branch_rename_fails_with_invalid_names(testrepo: Repository) -> None:
     original_branch = testrepo.lookup_branch('i18n')
+    assert original_branch is not None
     with pytest.raises(ValueError):
         original_branch.rename('abc@{123')
 
 
 def test_branch_name(testrepo: Repository) -> None:
     branch = testrepo.lookup_branch('master')
+    assert branch is not None
     assert branch.branch_name == 'master'
     assert branch.name == 'refs/heads/master'
 
     branch = testrepo.lookup_branch('i18n')
+    assert branch is not None
     assert branch.branch_name == 'i18n'
     assert branch.name == 'refs/heads/i18n'
 

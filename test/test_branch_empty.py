@@ -94,6 +94,7 @@ def test_branches_upstream_name(repo: Repository) -> None:
 
 def test_lookup_branch_remote(repo: Repository) -> None:
     branch = repo.lookup_branch('origin/master', BranchType.REMOTE)
+    assert branch is not None
     assert branch.target == ORIGIN_MASTER_COMMIT
     assert repo.lookup_branch('origin/not-exists', BranchType.REMOTE) is None
 
@@ -108,11 +109,13 @@ def test_listall_branches(repo: Repository) -> None:
 
 def test_branch_remote_name(repo: Repository) -> None:
     branch = repo.lookup_branch('origin/master', BranchType.REMOTE)
+    assert branch is not None
     assert branch.remote_name == 'origin'
 
 
 def test_branch_upstream(repo: Repository) -> None:
     remote_master = repo.lookup_branch('origin/master', BranchType.REMOTE)
+    assert remote_master is not None
     commit = repo[remote_master.target]
     assert isinstance(commit, Commit)
     master = repo.create_branch('master', commit)
@@ -133,6 +136,7 @@ def test_branch_upstream(repo: Repository) -> None:
 
 def test_branch_upstream_name(repo: Repository) -> None:
     remote_master = repo.lookup_branch('origin/master', BranchType.REMOTE)
+    assert remote_master is not None
     commit = repo[remote_master.target]
     assert isinstance(commit, Commit)
     master = repo.create_branch('master', commit)

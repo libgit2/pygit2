@@ -73,7 +73,7 @@ def test_repr_from_commit(barerepo: Repository) -> None:
     repo = barerepo
     signature = pygit2.Signature('Foo Ibáñez', 'foo@example.com', encoding=None)
     tree = '967fce8df97cc71722d3c2a5930ef3e6f1d27b12'
-    parents = ['5fe808e8953c12735680c257f56600cb0de44b10']
+    parents: list[str | pygit2.Oid] = ['5fe808e8953c12735680c257f56600cb0de44b10']
     sha = repo.create_commit(None, signature, signature, 'New commit.', tree, parents)
     commit = repo[sha]
 

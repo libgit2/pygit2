@@ -188,6 +188,7 @@ def _rebase_onto(repo: Repository, upstream_target: Oid) -> None:
     diverged local commits one by one on top of the upstream tip.
     """
     merge_base = repo.merge_base(repo.head.target, upstream_target)
+    assert merge_base is not None
     if merge_base == upstream_target:
         # Upstream did not move, there is nothing to rebase onto.
         return

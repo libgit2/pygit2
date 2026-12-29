@@ -83,7 +83,7 @@ def test_new_commit(barerepo: Repository) -> None:
     tree_prefix = tree[:5]
     too_short_prefix = tree[:3]
 
-    parents = [COMMIT_SHA[:5]]
+    parents: list[str | Oid] = [COMMIT_SHA[:5]]
     with pytest.raises(ValueError):
         repo.create_commit(None, author, committer, message, too_short_prefix, parents)
 
@@ -114,7 +114,7 @@ def test_new_commit_encoding(barerepo: Repository) -> None:
     tree = '967fce8df97cc71722d3c2a5930ef3e6f1d27b12'
     tree_prefix = tree[:5]
 
-    parents = [COMMIT_SHA[:5]]
+    parents: list[str | Oid] = [COMMIT_SHA[:5]]
     sha = repo.create_commit(
         None, author, committer, message, tree_prefix, parents, encoding
     )

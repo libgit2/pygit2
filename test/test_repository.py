@@ -314,6 +314,7 @@ def test_checkout_aborted_from_progress_callback(testrepo: Repository) -> None:
 
 def test_checkout_branch(testrepo: Repository) -> None:
     branch_i18n = testrepo.lookup_branch('i18n')
+    assert branch_i18n is not None
 
     # checkout i18n with conflicts and default strategy should
     # not be possible
