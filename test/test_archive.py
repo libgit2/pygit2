@@ -27,6 +27,7 @@ import tarfile
 from pathlib import Path
 
 from pygit2 import Index, Object, Oid, Repository, Tree
+from pygit2.enums import FileMode
 
 TREE_HASH = 'fd937514cb799514d4b81bb24c5fcfeb6472b245'
 COMMIT_HASH = '2be5719152d4f82c7302b1c0932d8e5f0a4a0e98'
@@ -69,3 +70,19 @@ def test_write_commit(testrepo: Repository, tmp_path: Path) -> None:
     check_writing(testrepo, COMMIT_HASH, tmp_path, commit_timestamp)
     check_writing(testrepo, Oid(hex=COMMIT_HASH), tmp_path, commit_timestamp)
     check_writing(testrepo, testrepo[COMMIT_HASH], tmp_path, commit_timestamp)
+
+
+def test_write_submodule(testrepo: Repository, tmp_path: Path) -> None:
+    # The commit of a submodule is not in the repository
+    submodule_id = Oid(hex='819cbff552e46ac4b8d10925cc422a30aa04e78e')
+    assert submodule_id not in testrepo
+
+    builder = testrepo.TreeBuilder(TREE_HASH)
+    builder.insert('submodule', submodule_id, FileMode.COMMIT)
+    tree_id = builder.write()
+    check_writing(testrepo, tree_id, tmp_path)
+
+    with tarfile.open(tmp_path / 'foo.tar') as archive:
+        info = archive.getmember('submodule')
+        assert info.isdir()
+        assert info.mode == 0o755
