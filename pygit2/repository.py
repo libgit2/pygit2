@@ -535,15 +535,20 @@ class BaseRepository(_Repository):
     #
     # Setting HEAD
     #
-    def set_head(self, target: Oid | str) -> None:
+    def set_head(self, target: Oid | str | Commit | Object) -> None:
         """
         Set HEAD to point to the given target.
 
         Parameters:
 
         target
-            The new target for HEAD. Can be a string or Oid (to detach).
+            The new target for HEAD. Can be a reference name, or an Oid or
+            Object to detach HEAD. An Oid or Object must resolve to a commit
+            in this repository.
         """
+
+        if isinstance(target, (Commit, Object)):
+            target = target.id
 
         if isinstance(target, Oid):
             oid = ffi.new('git_oid *')
