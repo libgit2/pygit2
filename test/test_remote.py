@@ -24,14 +24,16 @@
 # Boston, MA 02110-1301, USA.
 
 import sys
-from collections.abc import Generator
+from collections.abc import Callable, Generator
+from contextlib import AbstractContextManager
 from pathlib import Path
 
 import pytest
 
 import pygit2
 from pygit2 import Remote, RemoteCallbacks, Repository
-from pygit2.ffi import ffi
+from pygit2.callbacks import git_fetch_options, git_push_options
+from pygit2.ffi import C, ffi
 from pygit2.remotes import PushUpdate, TransferProgress
 
 from . import utils
@@ -281,6 +283,40 @@ def test_transfer_progress(emptyrepo: Repository) -> None:
     assert stats.received_bytes == callbacks.tp.received_bytes
     assert stats.indexed_objects == callbacks.tp.indexed_objects
     assert stats.received_objects == callbacks.tp.received_objects
+
+
+@pytest.mark.parametrize('git_options', [git_fetch_options, git_push_options])
+@pytest.mark.parametrize(
+    'chunks, expected',
+    [
+        # A character split between two chunks
+        ([b'Gepr\xc3', b'\xbcft\n'], ['Gepr', '\xfcft\n']),
+        ([b'\xe2', b'\x9c', b'\x93 ok\n'], ['\u2713 ok\n']),
+        # Not UTF-8
+        ([b'Gepr\xfcft\n', b'ok\n'], ['Gepr\ufffdft\n', 'ok\n']),
+    ],
+)
+def test_sideband_progress_decoding(
+    git_options: Callable[..., AbstractContextManager[RemoteCallbacks]],
+    chunks: list[bytes],
+    expected: list[str],
+) -> None:
+    class MyCallbacks(RemoteCallbacks):
+        def __init__(self) -> None:
+            super().__init__()
+            self.progress: list[str] = []
+
+        def sideband_progress(self, string: str) -> None:
+            self.progress.append(string)
+
+    callbacks = MyCallbacks()
+    with git_options(callbacks) as payload:
+        handle = ffi.new_handle(payload)
+        for chunk in chunks:
+            err = C._sideband_progress_cb(chunk, len(chunk), handle)
+            payload.check_error(err)
+
+    assert callbacks.progress == expected
 
 
 def test_update_tips(emptyrepo: Repository) -> None:
