@@ -71,6 +71,30 @@ def test_set_head(barerepo: Repository) -> None:
     assert barerepo.head.target == HEAD_SHA
 
 
+def test_set_head_commit(barerepo: Repository) -> None:
+    commit = barerepo.revparse_single('HEAD^')
+    assert isinstance(commit, Commit)
+    barerepo.set_head(commit)
+    assert barerepo.head_is_detached
+    assert barerepo.head.target == PARENT_SHA
+
+
+def test_set_head_tag(barerepo: Repository) -> None:
+    tag = barerepo.revparse_single('refs/tags/root')
+    assert isinstance(tag, pygit2.Tag)
+    barerepo.set_head(tag)
+    assert barerepo.head_is_detached
+    assert barerepo.head.target == tag.peel(Commit).id
+
+
+@pytest.mark.parametrize('revspec', ['HEAD^{tree}', BLOB_HEX])
+def test_set_head_non_commit_object(barerepo: Repository, revspec: str) -> None:
+    obj = barerepo.revparse_single(revspec)
+    with pytest.raises(pygit2.InvalidSpecError, match='peeled into a commit'):
+        barerepo.set_head(obj)
+    assert not barerepo.head_is_detached
+
+
 def test_read(barerepo: Repository) -> None:
     with pytest.raises(TypeError):
         barerepo.odb.read(123)  # type: ignore
