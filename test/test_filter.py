@@ -1,5 +1,6 @@
 import codecs
 import gc
+import sys
 from collections.abc import Callable, Generator
 from io import BytesIO
 from pathlib import Path
@@ -10,6 +11,8 @@ import pygit2
 from pygit2 import Blob, Filter, FilterSource, Repository
 from pygit2.enums import BlobFilter, FilterMode
 from pygit2.errors import Passthrough
+
+from . import utils
 
 
 def _rot13(data: bytes) -> bytes:
@@ -122,6 +125,20 @@ def test_filter_passthrough(testrepo: Repository, passthrough_filter: Filter) ->
         assert b'bye world\n' == reader.read()
     with pygit2.BlobIO(blob, 'bye.txt', flags=flags) as reader:
         assert b'bye world\n' == reader.read()
+
+
+@utils.requires_refcount
+def test_filter_check_unset_attribute_none_refcount(
+    testrepo: Repository, passthrough_filter: Filter
+) -> None:
+    # None is immortal from Python 3.12, so this only catches a missing
+    # incref on 3.11. Unrelated objects may release a few references to None
+    # meanwhile; a missing incref loses one per check() call.
+    before = sys.getrefcount(None)
+    for _ in range(1000):
+        testrepo.load_filter_list('bye.txt')
+    after = sys.getrefcount(None)
+    assert before - after < 100
 
 
 def test_filter_unmatched(testrepo: Repository, unmatched_filter: Filter) -> None:
