@@ -246,7 +246,7 @@ DiffFile_path__get__(DiffFile *self)
 PyMemberDef DiffFile_members[] = {
     MEMBER(DiffFile, id, T_OBJECT, "Oid of the item."),
     MEMBER(DiffFile, raw_path, T_OBJECT, "Path to the entry (bytes)."),
-    MEMBER(DiffFile, size, T_LONG, "Size of the entry."),
+    MEMBER(DiffFile, size, T_LONGLONG, "Size of the entry."),
     {NULL}
 };
 
