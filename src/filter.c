@@ -479,8 +479,9 @@ int pygit2_filter_check(
         {
             PyErr_Clear();
             err = GIT_ERROR;
-            goto error;
         }
+        /* libgit2 never calls cleanup for a filter that passes through */
+        goto error;
     }
     else
     {
