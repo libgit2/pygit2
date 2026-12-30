@@ -42,7 +42,7 @@ from pygit2 import (
     Tree,
     reference_is_valid_name,
 )
-from pygit2.enums import ReferenceFilter, ReferenceType
+from pygit2.enums import ObjectType, ReferenceFilter, ReferenceType
 
 LAST_COMMIT = '2be5719152d4f82c7302b1c0932d8e5f0a4a0e98'
 
@@ -118,6 +118,35 @@ def test_refs_get_type(testrepo: Repository) -> None:
     assert reference.type == ReferenceType.DIRECT
 
 
+def test_refs_namespace_properties(testrepo: Repository) -> None:
+    oid = Oid(hex=LAST_COMMIT)
+    testrepo.create_tag(
+        'annotated',
+        oid,
+        ObjectType.COMMIT,
+        Signature('Tagger', 'tagger@example.org'),
+        'Tag',
+    )
+    refs = testrepo.references
+    cases = [
+        (refs['refs/heads/master'], 'branch'),
+        (testrepo.branches['master'], 'branch'),
+        (refs.create('refs/remotes/origin/master', oid), 'remote'),
+        (refs.create('refs/tags/lightweight', oid), 'tag'),
+        (refs['refs/tags/annotated'], 'tag'),
+        (refs.create('refs/notes/commits', oid), 'note'),
+        (refs['HEAD'], None),
+        (refs.create('refs/other', oid), None),
+        (refs.create('refs/tags/symbolic', 'refs/heads/master'), 'tag'),
+        (Reference('refs/tags/standalone', oid, None), 'tag'),
+    ]
+    for ref, kind in cases:
+        assert ref.is_branch is (kind == 'branch'), ref.name
+        assert ref.is_remote is (kind == 'remote'), ref.name
+        assert ref.is_tag is (kind == 'tag'), ref.name
+        assert ref.is_note is (kind == 'note'), ref.name
+
+
 def test_refs_get_target(testrepo: Repository) -> None:
     reference = testrepo.references.get('HEAD')
     assert reference is not None
@@ -175,6 +204,9 @@ def test_refs_delete(testrepo: Repository) -> None:
         getattr(reference, 'type')
     with pytest.raises(GitError):
         getattr(reference, 'target')
+    for name in ('is_branch', 'is_remote', 'is_tag', 'is_note'):
+        with pytest.raises(GitError):
+            getattr(reference, name)
     with pytest.raises(GitError):
         reference.delete()
     with pytest.raises(GitError):
