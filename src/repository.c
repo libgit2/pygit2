@@ -2111,10 +2111,16 @@ Repository_create_note(Repository *self, PyObject* args)
                           &annotated, &ref, &force))
         return NULL;
 
-    // Both ways raise ValueError if the message has embedded null bytes
     if (PyBytes_Check(py_message)) {
-        if (PyBytes_AsStringAndSize(py_message, &message, NULL) < 0)
+        Py_ssize_t size;
+        if (PyBytes_AsStringAndSize(py_message, &message, &size) < 0)
             return NULL;
+
+        /* Check here, with a NULL size PyPy raises TypeError */
+        if (strlen(message) != (size_t)size) {
+            PyErr_SetString(PyExc_ValueError, "embedded null byte");
+            return NULL;
+        }
     } else if (!PyArg_Parse(py_message, "s", &message)) {
         return NULL;
     }
