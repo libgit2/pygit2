@@ -701,7 +701,7 @@ class Repository:
     ) -> Oid: ...
     def create_note(
         self,
-        message: str,
+        message: str | bytes,
         author: Signature,
         committer: Signature,
         annotated_id: str,
