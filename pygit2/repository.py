@@ -1663,11 +1663,19 @@ class BaseRepository(_Repository):
         index.read_tree(tree)
 
         for entry in index:
-            content = self[entry.id].read_raw()
             info = tarfile.TarInfo(prefix + fspath(entry.path))
-            info.size = len(content)
             info.mtime = timestamp
             info.uname = info.gname = 'root'  # just because git does this
+            if entry.mode == FileMode.COMMIT:
+                # The commit of a submodule is not in this repository, write an
+                # empty directory like git does
+                info.type = tarfile.DIRTYPE
+                info.mode = 0o755
+                archive.addfile(info)
+                continue
+
+            content = self[entry.id].read_raw()
+            info.size = len(content)
             if entry.mode == FileMode.LINK:
                 info.type = tarfile.SYMTYPE
                 info.linkname = content.decode('utf-8')
