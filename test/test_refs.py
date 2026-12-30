@@ -35,10 +35,12 @@ from pygit2 import (
     GitError,
     InvalidError,
     InvalidSpecError,
+    NotFoundError,
     Oid,
     Reference,
     Repository,
     Signature,
+    Tag,
     Tree,
     reference_is_valid_name,
 )
@@ -311,6 +313,61 @@ def test_refs_peel(testrepo: Repository) -> None:
 
     commit = ref.peel(Commit)
     assert commit.tree.id == ref.peel(Tree).id
+
+
+def test_refs_get(testrepo: Repository) -> None:
+    lightweight = testrepo.references.create('refs/tags/lightweight', LAST_COMMIT)
+    obj = lightweight.get()
+    assert isinstance(obj, Commit)
+    assert obj.id == LAST_COMMIT
+
+    tag_oid = testrepo.create_tag(
+        'annotated',
+        LAST_COMMIT,
+        ObjectType.COMMIT,
+        Signature('Tagger', 'tagger@example.org'),
+        'Tag message',
+    )
+    annotated = testrepo.references['refs/tags/annotated']
+    tag_obj = annotated.get()
+    assert isinstance(tag_obj, Tag)
+    assert tag_obj.id == tag_oid
+
+    head = testrepo.references['HEAD']
+    assert head.type == ReferenceType.SYMBOLIC
+    assert head.get() == testrepo[head.resolve().target]
+
+
+def test_refs_get_errors(testrepo: Repository) -> None:
+    standalone = Reference('refs/tags/x', Oid(hex=LAST_COMMIT), None)
+    with pytest.raises(GitError):
+        standalone.get()
+
+    standalone_sym = Reference('refs/tags/sym', 'refs/heads/master')
+    with pytest.raises(GitError):
+        standalone_sym.get()
+
+    deleted = testrepo.references.create('refs/tags/deleted', LAST_COMMIT)
+    deleted.delete()
+    with pytest.raises(GitError):
+        deleted.get()
+
+    dangling = testrepo.references.create(
+        'refs/tags/dangling', 'refs/heads/does-not-exist'
+    )
+    with pytest.raises(NotFoundError):
+        dangling.resolve()
+    with pytest.raises(NotFoundError):
+        dangling.get()
+
+    # libgit2 doesn't create references to missing objects, so write the file
+    missing_oid = Oid(hex='1' * 40)
+    Path(testrepo.path, 'refs/tags/missing').write_text(f'{missing_oid}\n')
+    missing = testrepo.references['refs/tags/missing']
+    with pytest.raises(KeyError):
+        testrepo[missing_oid]
+    with pytest.raises(NotFoundError):
+        missing.get()
 
 
 def test_refs_equality(testrepo: Repository) -> None:
