@@ -551,6 +551,48 @@ Reference_peel(Reference *self, PyObject *args)
     return wrap_object(obj, self->repo, NULL);
 }
 
+PyDoc_STRVAR(Reference_get__doc__,
+  "get() -> Object\n"
+  "\n"
+  "Retrieve the object the reference points to, resolving symbolic references.\n"
+  "\n"
+  "For an annotated tag this returns the Tag object itself, while peel()\n"
+  "returns the first object that is not a tag.");
+
+PyObject *
+Reference_get(Reference *self)
+{
+    int err;
+    git_oid oid;
+    git_object *obj;
+    git_reference *resolved;
+
+    CHECK_REFERENCE(self);
+
+    if (self->repo == NULL || self->repo->repo == NULL) {
+        PyErr_SetString(GitError, "reference has no repository");
+        return NULL;
+    }
+
+    if (git_reference_type(self->reference) == GIT_REF_OID) {
+        git_oid_cpy(&oid, git_reference_target(self->reference));
+    }
+    else {
+        err = git_reference_resolve(&resolved, self->reference);
+        if (err < 0)
+            return Error_set(err);
+
+        git_oid_cpy(&oid, git_reference_target(resolved));
+        git_reference_free(resolved);
+    }
+
+    err = git_object_lookup(&obj, self->repo->repo, &oid, GIT_OBJECT_ANY);
+    if (err < 0)
+        return Error_set(err);
+
+    return wrap_object(obj, self->repo, NULL);
+}
+
 PyObject *
 Reference_richcompare(PyObject *o1, PyObject *o2, int op)
 {
@@ -709,6 +751,7 @@ static PyMethodDef Reference_methods[] = {
     METHOD(Reference, log, METH_NOARGS),
     METHOD(Reference, set_target, METH_VARARGS | METH_KEYWORDS),
     METHOD(Reference, peel, METH_VARARGS),
+    METHOD(Reference, get, METH_NOARGS),
     {NULL}
 };
 
