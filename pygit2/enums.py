@@ -757,6 +757,15 @@ class FilterMode(IntEnum):
     CLEAN = _pygit2.GIT_FILTER_CLEAN
 
 
+class IndexAddOption(IntFlag):
+    """Flags for Index.add_all."""
+
+    DEFAULT = C.GIT_INDEX_ADD_DEFAULT
+    FORCE = C.GIT_INDEX_ADD_FORCE
+    DISABLE_PATHSPEC_MATCH = C.GIT_INDEX_ADD_DISABLE_PATHSPEC_MATCH
+    CHECK_PATHSPEC = C.GIT_INDEX_ADD_CHECK_PATHSPEC
+
+
 class MergeAnalysis(IntFlag):
     """The results of `Repository.merge_analysis` indicate the merge opportunities."""
 

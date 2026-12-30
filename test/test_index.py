@@ -33,7 +33,7 @@ import pytest
 
 import pygit2
 from pygit2 import Index, IndexEntry, Oid, Repository, Tree
-from pygit2.enums import FileMode
+from pygit2.enums import FileMode, IndexAddOption
 
 from . import utils
 
@@ -113,6 +113,18 @@ def test_add_all(testrepo: Repository) -> None:
 
     assert index['bye.txt'].id == sha_bye
     assert index['hello.txt'].id == sha_hello
+
+
+def test_add_all_force(testrepo_path: tuple[Repository, Path]) -> None:
+    repo, path = testrepo_path
+    (path / '.gitignore').write_text('*.log\n')
+    (path / 'ignored.log').write_text('ignored')
+    index = repo.index
+    index.add_all(['*.log'])
+    assert 'ignored.log' not in index
+
+    index.add_all(['*.log'], flags=IndexAddOption.FORCE)
+    assert 'ignored.log' in index
 
 
 def test_add_all_aspath(testrepo: Repository) -> None:
