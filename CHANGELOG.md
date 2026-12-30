@@ -2,6 +2,32 @@
 
 - Upgrade to libgit2 2.0.0
 
+- Add `Repository.cherrypick_commit()`
+  [#1032](https://github.com/libgit2/pygit2/issues/1032)
+  [#1545](https://github.com/libgit2/pygit2/pull/1545)
+
+- Accept `bytes` in `Repository.create_note()`
+  [#1021](https://github.com/libgit2/pygit2/issues/1021)
+  [#1541](https://github.com/libgit2/pygit2/pull/1541)
+
+- Fix `Repository.diff(cached=True)` to compare the index with the last commit
+  [#712](https://github.com/libgit2/pygit2/issues/712)
+  [#1540](https://github.com/libgit2/pygit2/pull/1540)
+
+- Fix `Tree.diff_to_index()` ignoring keyword arguments
+
+- Fix segfault in `create_blob_fromiobase()` for unreadable streams
+
+- Fix `Repository.write_archive()` failing on repositories with submodules
+  [#1542](https://github.com/libgit2/pygit2/pull/1542)
+
+- Fix `UnicodeDecodeError` in the sideband progress callback during `fetch()` and
+  `push()`
+  [#1543](https://github.com/libgit2/pygit2/pull/1543)
+
+- Fix reference leak in `Filter.check()` with unset attributes
+  [#1544](https://github.com/libgit2/pygit2/pull/1544)
+
 - Add `Repository.merge_bases()`
   [#1529](https://github.com/libgit2/pygit2/pull/1529)
 
@@ -12,6 +38,7 @@
   [#1307](https://github.com/libgit2/pygit2/issues/1307)
   [#1532](https://github.com/libgit2/pygit2/pull/1532)
   [#1534](https://github.com/libgit2/pygit2/pull/1534)
+  [#1537](https://github.com/libgit2/pygit2/pull/1537)
 
 - Fix `Repository.checkout()` with an outdated `Reference` object
   [#1355](https://github.com/libgit2/pygit2/issues/1355)
