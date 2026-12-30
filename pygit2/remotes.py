@@ -32,7 +32,7 @@ from typing import TYPE_CHECKING, Any, Literal
 from pygit2 import RemoteCallbacks
 
 from . import utils
-from ._pygit2 import Oid
+from ._pygit2 import InvalidSpecError, Oid
 from .callbacks import (
     git_custom_headers,
     git_fetch_options,
@@ -429,6 +429,16 @@ class RemoteCollection:
         check_error(err)
 
         return Remote(self._repo, cremote[0])
+
+    def __contains__(self, name: object) -> bool:
+        """Return True if a remote with the given name exists."""
+        if not isinstance(name, str):
+            return False
+        try:
+            self[name]
+        except (KeyError, InvalidSpecError):
+            return False
+        return True
 
     def _ffi_names(self) -> Generator[char_pointer, None, None]:
         with utils.new_git_strarray() as names:
