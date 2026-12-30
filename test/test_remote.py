@@ -155,6 +155,12 @@ def test_refspec(testrepo: Repository) -> None:
     assert 'refs/remotes/origin/master' == refspec.transform('refs/heads/master')
     assert 'refs/heads/master' == refspec.rtransform('refs/remotes/origin/master')
 
+    with pytest.raises(IndexError):
+        remote.get_refspec(remote.refspec_count)
+
+    with pytest.raises(IndexError):
+        remote.get_refspec(-1)
+
     assert list is type(remote.push_refspecs)
     assert 0 == len(remote.push_refspecs)
 

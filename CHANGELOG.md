@@ -51,6 +51,9 @@
   [#1201](https://github.com/libgit2/pygit2/issues/1201)
   [#1531](https://github.com/libgit2/pygit2/pull/1531)
 
+- Fix `Remote.get_refspec()` returning a broken object for out-of-range positions
+  [#1550](https://github.com/libgit2/pygit2/pull/1550)
+
 Breaking changes:
 
 - Remove deprecated `IndexEntry.oid`, use `entry.id` instead
