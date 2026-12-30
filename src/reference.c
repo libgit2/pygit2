@@ -391,6 +391,47 @@ error:
 }
 
 
+PyDoc_STRVAR(Reference_is_branch__doc__,
+    "Whether the reference name is in the refs/heads/ namespace.");
+
+static PyObject *
+Reference_is_branch__get__(Reference *self)
+{
+    CHECK_REFERENCE(self);
+    return PyBool_FromLong(git_reference_is_branch(self->reference));
+}
+
+PyDoc_STRVAR(Reference_is_note__doc__,
+    "Whether the reference name is in the refs/notes/ namespace.");
+
+static PyObject *
+Reference_is_note__get__(Reference *self)
+{
+    CHECK_REFERENCE(self);
+    return PyBool_FromLong(git_reference_is_note(self->reference));
+}
+
+PyDoc_STRVAR(Reference_is_remote__doc__,
+    "Whether the reference name is in the refs/remotes/ namespace.");
+
+static PyObject *
+Reference_is_remote__get__(Reference *self)
+{
+    CHECK_REFERENCE(self);
+    return PyBool_FromLong(git_reference_is_remote(self->reference));
+}
+
+PyDoc_STRVAR(Reference_is_tag__doc__,
+    "Whether the reference name is in the refs/tags/ namespace.\n"
+    "True for both lightweight and annotated tags.");
+
+static PyObject *
+Reference_is_tag__get__(Reference *self)
+{
+    CHECK_REFERENCE(self);
+    return PyBool_FromLong(git_reference_is_tag(self->reference));
+}
+
 PyDoc_STRVAR(Reference_name__doc__, "The full name of the reference.");
 
 PyObject *
@@ -672,6 +713,10 @@ static PyMethodDef Reference_methods[] = {
 };
 
 PyGetSetDef Reference_getseters[] = {
+    GETTER(Reference, is_branch),
+    GETTER(Reference, is_note),
+    GETTER(Reference, is_remote),
+    GETTER(Reference, is_tag),
     GETTER(Reference, name),
     GETTER(Reference, raw_name),
     GETTER(Reference, shorthand),
