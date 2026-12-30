@@ -47,8 +47,6 @@ Note that after a successful cherrypick you have to run
 :py:meth:`.Repository.state_cleanup` in order to get the repository out
 of cherrypicking mode.
 
-.. automethod:: pygit2.Repository.cherrypick_commit
-
 
 Lower-level methods
 ===================
@@ -57,6 +55,7 @@ These methods allow more direct control over how to perform the
 merging. They do not modify the working directory and return an
 in-memory Index representing the result of the merge.
 
+.. automethod:: pygit2.Repository.cherrypick_commit
 .. automethod:: pygit2.Repository.merge_commits
 .. automethod:: pygit2.Repository.merge_trees
 

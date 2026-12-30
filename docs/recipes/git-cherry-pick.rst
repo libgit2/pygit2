@@ -39,9 +39,11 @@ Cherry-picking a commit without a working copy
 
 :py:meth:`~.Repository.cherrypick_commit` applies a commit to the tip of
 `basket` and returns an in-memory index. It works on bare repositories
-as well as repositories with a working copy. Create the commit if the
-index has no conflicts. This only moves the branch, so `basket` should not
-be the branch that is checked out.
+as well as repositories with a working copy. This only moves the branch,
+so `basket` should not be the branch that is checked out. The example
+raises an error on conflicts; alternatively, inspect `index.conflicts`,
+resolve the conflicts in the index, and remove them with
+``del index.conflicts[path]`` before writing the tree.
 
 .. code-block:: python
 
@@ -51,13 +53,15 @@ be the branch that is checked out.
     basket = repo.branches['basket']
 
     index = repo.cherrypick_commit(cherry, basket.peel(pygit2.Commit))
-    if index.conflicts is None:
-        tree_id = index.write_tree(repo)
-        committer = pygit2.Signature('Archimedes', 'archy@jpl-classics.org')
+    if index.conflicts is not None:
+        raise RuntimeError('cherry-pick produced conflicts')
 
-        repo.create_commit(basket.name, cherry.author, committer,
-                           cherry.message, tree_id, [basket.target])
-        del basket  # The branch reference is now outdated.
+    tree_id = index.write_tree(repo)
+    committer = pygit2.Signature('Archimedes', 'archy@jpl-classics.org')
+
+    repo.create_commit(basket.name, cherry.author, committer,
+                       cherry.message, tree_id, [basket.target])
+    del basket  # The branch reference is now outdated.
 
 ----------------------------------------------------------------------
 References
