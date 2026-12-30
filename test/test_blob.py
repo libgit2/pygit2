@@ -170,6 +170,7 @@ def test_create_blob_fromiobase(testrepo: Repository) -> None:
     assert BLOB_SHA == blob_oid
 
 
+@utils.requires_refcount
 def test_create_blob_fromiobase_unreadable(testrepo: Repository) -> None:
     class Unreadable:
         def readable(self) -> bool:
