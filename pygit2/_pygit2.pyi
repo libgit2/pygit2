@@ -488,12 +488,22 @@ class InvalidSpecError(GitError, ValueError): ...
 @final
 class Mailmap:
     def __init__(self, *args) -> None: ...
+    @overload
     def add_entry(
         self,
         real_name: str | None = ...,
         real_email: str | None = ...,
         replace_name: str | None = ...,
-        replace_email: str = ...,
+        *,
+        replace_email: str,
+    ) -> None: ...
+    @overload
+    def add_entry(
+        self,
+        real_name: str | None,
+        real_email: str | None,
+        replace_name: str | None,
+        replace_email: str,
     ) -> None: ...
     @staticmethod
     def from_buffer(buffer: str | bytes) -> Mailmap: ...

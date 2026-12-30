@@ -86,7 +86,7 @@ Mailmap_from_repository(Mailmap *dummy, PyObject *args)
 }
 
 PyDoc_STRVAR(Mailmap_from_buffer__doc__,
-    "from_buffer(buffer: str) -> Mailmap\n"
+    "from_buffer(buffer: str | bytes) -> Mailmap\n"
     "\n"
     "Parse a passed-in buffer and construct a mailmap object.");
 PyObject *

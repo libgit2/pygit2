@@ -917,9 +917,9 @@ error:
 
 
 PyDoc_STRVAR(Repository_create_blob__doc__,
-    "create_blob(data: bytes) -> Oid\n"
+    "create_blob(data: str | bytes) -> Oid\n"
     "\n"
-    "Create a new blob from a bytes string. The blob is added to the Git\n"
+    "Create a new blob from a str or bytes object. The blob is added to the Git\n"
     "object database. Returns the oid of the blob.");
 
 PyObject *
@@ -994,7 +994,7 @@ Repository_create_blob_fromdisk(Repository *self, PyObject *value)
 #define BUFSIZE 4096
 
 PyDoc_STRVAR(Repository_create_blob_fromiobase__doc__,
-    "create_blob_fromiobase(io.IOBase) -> Oid\n"
+    "create_blob_fromiobase(iobase: IOBase) -> Oid\n"
     "\n"
     "Create a new blob from an IOBase object.");
 
@@ -1017,8 +1017,10 @@ Repository_create_blob_fromiobase(Repository *self, PyObject *py_file)
     is_readable = PyObject_IsTrue(py_is_readable);
     Py_DECREF(py_is_readable);
 
+    if (is_readable < 0)
+        return NULL;
+
     if (!is_readable) {
-        Py_DECREF(py_file);
         PyErr_SetString(PyExc_TypeError, "expected readable IO type");
         return NULL;
     }
@@ -1033,8 +1035,10 @@ Repository_create_blob_fromiobase(Repository *self, PyObject *py_file)
         Py_ssize_t size;
 
         py_bytes = PyObject_CallMethod(py_file, "read", "i", 4096);
-        if (!py_bytes)
+        if (!py_bytes) {
+            stream->free(stream);
             return NULL;
+        }
 
         if (py_bytes == Py_None) {
             Py_DECREF(py_bytes);
@@ -1043,6 +1047,7 @@ Repository_create_blob_fromiobase(Repository *self, PyObject *py_file)
 
         if (PyBytes_AsStringAndSize(py_bytes, &bytes, &size)) {
             Py_DECREF(py_bytes);
+            stream->free(stream);
             return NULL;
         }
 
@@ -1246,7 +1251,7 @@ out:
 }
 
 PyDoc_STRVAR(Repository_create_commit_with_signature__doc__,
-  "create_commit_with_signature(content: str, signature: str[, field_name: str]) -> Oid\n"
+  "create_commit_with_signature(content: str, signature: str[, signature_field: str]) -> Oid\n"
   "\n"
   "Create a new signed commit object, return its oid.");
 
@@ -1925,7 +1930,7 @@ Repository_status_file(Repository *self, PyObject *value)
 
 
 PyDoc_STRVAR(Repository_TreeBuilder__doc__,
-  "TreeBuilder([tree]) -> TreeBuilder\n"
+  "TreeBuilder([src: Tree | Oid]) -> TreeBuilder\n"
   "\n"
   "Create a TreeBuilder object for this repository.");
 
@@ -2088,7 +2093,7 @@ Repository_notes(Repository *self, PyObject *args)
 PyDoc_STRVAR(Repository_create_note__doc__,
   "create_note(message: str | bytes, author: Signature, committer: Signature, annotated_id: str, ref: str = \"refs/notes/commits\", force: bool = False) -> Oid\n"
   "\n"
-  "Create a new note for an object, return its SHA-ID."
+  "Create a new note for an object, return its SHA-ID.\n"
   "If no ref is given 'refs/notes/commits' will be used.\n"
   "\n"
   "The message may be bytes, which are stored unchanged, to write a note\n"

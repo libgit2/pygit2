@@ -170,6 +170,38 @@ def test_create_blob_fromiobase(testrepo: Repository) -> None:
     assert BLOB_SHA == blob_oid
 
 
+def test_create_blob_fromiobase_unreadable(testrepo: Repository) -> None:
+    class Unreadable:
+        def readable(self) -> bool:
+            return False
+
+    f = Unreadable()
+    refcount = sys.getrefcount(f)
+    for _ in range(5):
+        with pytest.raises(TypeError):
+            testrepo.create_blob_fromiobase(f)  # type: ignore[arg-type]
+    assert sys.getrefcount(f) == refcount
+
+
+def test_create_blob_fromiobase_read_error(testrepo: Repository) -> None:
+    class FailingReader:
+        def readable(self) -> bool:
+            return True
+
+        def read(self, size: int) -> bytes:
+            raise RuntimeError('read failed')
+
+    with pytest.raises(RuntimeError, match='read failed'):
+        testrepo.create_blob_fromiobase(FailingReader())  # type: ignore[arg-type]
+
+    # StringIO is readable but returns str instead of bytes
+    with pytest.raises(TypeError):
+        testrepo.create_blob_fromiobase(io.StringIO('not bytes'))
+
+    f = io.BytesIO(BLOB_CONTENT)
+    assert testrepo.create_blob_fromiobase(f) == BLOB_SHA
+
+
 def test_diff_blob(testrepo: Repository) -> None:
     blob = testrepo[BLOB_SHA]
     assert isinstance(blob, pygit2.Blob)

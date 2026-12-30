@@ -826,7 +826,7 @@ RefdbBackend_lookup(RefdbBackend *self, PyObject *py_str)
 }
 
 PyDoc_STRVAR(RefdbBackend_write__doc__,
-    "write(ref: Reference, force: bool, who: Signature, message: str, old: Oid, old_target: str)\n"
+    "write(ref: Reference, force: bool, who: Signature, message: str, old: Oid | None, old_target: str | None)\n"
     "\n"
     "Writes a new reference to the reference database.");
 // TODO: Better docs? libgit2 is scant on documentation for this, too.
@@ -906,7 +906,7 @@ RefdbBackend_rename(RefdbBackend *self, PyObject *args)
 }
 
 PyDoc_STRVAR(RefdbBackend_delete__doc__,
-    "delete(ref_name: str, old_id: Oid, old_target: str)\n"
+    "delete(ref_name: str, old_id: Oid | None, old_target: str | None)\n"
     "\n"
     "Deletes a reference.");
 

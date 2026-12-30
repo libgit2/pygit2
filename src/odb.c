@@ -251,7 +251,7 @@ Odb_read_header(Odb *self, PyObject *py_hex)
 }
 
 PyDoc_STRVAR(Odb_write__doc__,
-    "write(type: int, data: bytes) -> Oid\n"
+    "write(type: int, data: bytes | str) -> Oid\n"
     "\n"
     "Write raw object data into the object db. First arg is the object\n"
     "type, the second one a buffer with data. Return the Oid of the created\n"
