@@ -1862,6 +1862,54 @@ class BaseRepository(_Repository):
 
         return Index.from_c(self, cindex)
 
+    def cherrypick_commit(
+        self, cherrypick_commit: Commit, our_commit: Commit, mainline: int = 0
+    ) -> Index:
+        """
+        Cherry-pick the given Commit against the given "our" Commit, producing
+        an Index that reflects the result of the cherry-pick. This works on bare
+        repositories and leaves HEAD, the repository index, and the working
+        copy unchanged.
+
+        Returns: an Index with the result of the cherry-pick.
+
+        Parameters:
+
+        cherrypick_commit
+            The Commit to cherry-pick.
+
+        our_commit
+            The Commit to cherry-pick onto (eg, HEAD).
+
+        mainline
+            The parent of the cherry-picked Commit, if it is a merge (i.e. 1, 2).
+        """
+        for commit in (cherrypick_commit, our_commit):
+            if not isinstance(commit, Commit):
+                raise TypeError(f'expected a Commit, got {type(commit)}')
+
+        cindex = ffi.new('git_index **')
+        cherrypick_commit_ptr = ffi.new('git_commit **')
+        our_commit_ptr = ffi.new('git_commit **')
+
+        ffi.buffer(cherrypick_commit_ptr)[:] = cherrypick_commit._pointer[:]
+        ffi.buffer(our_commit_ptr)[:] = our_commit._pointer[:]
+
+        opts = ffi.new('git_merge_options *')
+        err = C.git_merge_options_init(opts, C.GIT_MERGE_OPTIONS_VERSION)
+        check_error(err)
+
+        err = C.git_cherrypick_commit(
+            cindex,
+            self._repo,
+            cherrypick_commit_ptr[0],
+            our_commit_ptr[0],
+            mainline,
+            opts,
+        )
+        check_error(err)
+        return Index.from_c(self, cindex)
+
     #
     # Amend commit
     #

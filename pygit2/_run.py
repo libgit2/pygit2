@@ -80,6 +80,7 @@ h_files = [
     'filter.h',
     'commit.h',
     'revert.h',
+    'cherrypick.h',
     'stash.h',
     'submodule.h',
     'transaction.h',

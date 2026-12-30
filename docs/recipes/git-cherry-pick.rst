@@ -37,31 +37,27 @@ working copy and on-disk index.
 Cherry-picking a commit without a working copy
 ----------------------------------------------------------------------
 
-This way of cherry-picking gives you more control over the process and works
-on bare repositories as well as repositories with a working copy.
-:py:meth:`~.Repository.merge_trees()` can also be used for other tasks, for
-example `three-argument rebases`_.
-
-.. _`three-argument rebases`: https://www.kernel.org/pub/software/scm/git/docs/git-rebase.html
+:py:meth:`~.Repository.cherrypick_commit` applies a commit to the tip of
+`basket` and returns an in-memory index. It works on bare repositories
+as well as repositories with a working copy. Create the commit if the
+index has no conflicts. This only moves the branch, so `basket` should not
+be the branch that is checked out.
 
 .. code-block:: python
 
     repo = pygit2.Repository('/path/to/repo')
 
-    cherry = repo.revparse_single('9e044d03c')
-    basket = repo.branches.get('basket')
+    cherry = repo.revparse_single('9e044d03c').peel(pygit2.Commit)
+    basket = repo.branches['basket']
 
-    base_tree = cherry.parents[0].tree
+    index = repo.cherrypick_commit(cherry, basket.peel(pygit2.Commit))
+    if index.conflicts is None:
+        tree_id = index.write_tree(repo)
+        committer = pygit2.Signature('Archimedes', 'archy@jpl-classics.org')
 
-    index = repo.merge_trees(base_tree, basket, cherry)
-    tree_id = index.write_tree(repo)
-
-    author    = cherry.author
-    committer = pygit2.Signature('Archimedes', 'archy@jpl-classics.org')
-
-    repo.create_commit(basket.name, author, committer, cherry.message,
-                       tree_id, [basket.target])
-    del None # outdated, prevent from accidentally using it
+        repo.create_commit(basket.name, cherry.author, committer,
+                           cherry.message, tree_id, [basket.target])
+        del basket  # The branch reference is now outdated.
 
 ----------------------------------------------------------------------
 References
