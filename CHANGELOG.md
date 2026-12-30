@@ -2,6 +2,21 @@
 
 - Upgrade to libgit2 2.0.0
 
+- Add `flags` parameter to `Index.add_all()`, e.g. to force-add ignored files
+  with `IndexAddOption.FORCE`
+  [#1539](https://github.com/libgit2/pygit2/pull/1539)
+
+- Fix memory leak in `Filter.check()` when a filter passes through
+  [#1551](https://github.com/libgit2/pygit2/pull/1551)
+
+- Add `Reference.is_branch`, `is_remote`, `is_tag` and `is_note` properties
+  [#856](https://github.com/libgit2/pygit2/issues/856)
+  [#1548](https://github.com/libgit2/pygit2/pull/1548)
+
+- Accept commit objects in `Repository.set_head()` to detach HEAD
+  [#750](https://github.com/libgit2/pygit2/issues/750)
+  [#1549](https://github.com/libgit2/pygit2/pull/1549)
+
 - Add `Repository.cherrypick_commit()`
   [#1032](https://github.com/libgit2/pygit2/issues/1032)
   [#1545](https://github.com/libgit2/pygit2/pull/1545)
