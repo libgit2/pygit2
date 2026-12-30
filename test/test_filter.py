@@ -1,6 +1,7 @@
 import codecs
 import gc
 import sys
+import weakref
 from collections.abc import Callable, Generator
 from io import BytesIO
 from pathlib import Path
@@ -57,6 +58,16 @@ class _PassthroughFilter(_Rot13Filter):
         raise Passthrough
 
 
+class _TrackedPassthroughFilter(_PassthroughFilter):
+    created = 0
+    alive: weakref.WeakSet[Filter] = weakref.WeakSet()
+
+    def __init__(self) -> None:
+        super().__init__()
+        _TrackedPassthroughFilter.created += 1
+        _TrackedPassthroughFilter.alive.add(self)
+
+
 class _UnmatchedFilter(_Rot13Filter):
     attributes = 'filter=rot13'
 
@@ -79,6 +90,12 @@ def rot13_filter() -> Generator[None, None, None]:
 @pytest.fixture
 def passthrough_filter() -> Generator[None, None, None]:
     yield from _filter_fixture('passthrough-rot13', _PassthroughFilter)
+
+
+@pytest.fixture
+def tracked_passthrough_filter() -> Generator[None, None, None]:
+    _TrackedPassthroughFilter.created = 0
+    yield from _filter_fixture('tracked-passthrough', _TrackedPassthroughFilter)
 
 
 @pytest.fixture
@@ -139,6 +156,17 @@ def test_filter_check_unset_attribute_none_refcount(
         testrepo.load_filter_list('bye.txt')
     after = sys.getrefcount(None)
     assert before - after < 100
+
+
+@utils.requires_refcount
+def test_filter_passthrough_frees_payload(
+    testrepo: Repository, tracked_passthrough_filter: Filter
+) -> None:
+    for _ in range(3):
+        testrepo.load_filter_list('bye.txt')
+    gc.collect()
+    assert _TrackedPassthroughFilter.created == 3
+    assert len(_TrackedPassthroughFilter.alive) == 0
 
 
 def test_filter_unmatched(testrepo: Repository, unmatched_filter: Filter) -> None:
