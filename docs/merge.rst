@@ -47,6 +47,8 @@ Note that after a successful cherrypick you have to run
 :py:meth:`.Repository.state_cleanup` in order to get the repository out
 of cherrypicking mode.
 
+.. automethod:: pygit2.Repository.cherrypick_commit
+
 
 Lower-level methods
 ===================
