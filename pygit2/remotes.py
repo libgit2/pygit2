@@ -307,8 +307,17 @@ class Remote:
         return C.git_remote_refspec_count(self._remote)
 
     def get_refspec(self, n: int) -> Refspec:
-        """Return the <Refspec> object at the given position."""
+        """Return the <Refspec> object at the given position.
+
+        Raises IndexError if there is no refspec at that position.
+        """
+        if n < 0:
+            raise IndexError(n)
+
         spec = C.git_remote_get_refspec(self._remote, n)
+        if spec == ffi.NULL:
+            raise IndexError(n)
+
         return Refspec(self, spec)
 
     @property
