@@ -1,17 +1,19 @@
 # 2.0.0 (UNRELEASED)
 
 - Upgrade to libgit2 2.0.0
+  [2ab0f412](https://github.com/libgit2/pygit2/commit/2ab0f412)
 
 - Add `flags` parameter to `Index.add_all()`, e.g. to force-add ignored files
   with `IndexAddOption.FORCE`
   [#1539](https://github.com/libgit2/pygit2/pull/1539)
 
-- Fix memory leak in `Filter.check()` when a filter passes through
-  [#1551](https://github.com/libgit2/pygit2/pull/1551)
-
 - Add `Reference.is_branch`, `is_remote`, `is_tag` and `is_note` properties
   [#856](https://github.com/libgit2/pygit2/issues/856)
   [#1548](https://github.com/libgit2/pygit2/pull/1548)
+
+- Add `Reference.get()` to retrieve the object a reference points to
+  [#856](https://github.com/libgit2/pygit2/issues/856)
+  [#1552](https://github.com/libgit2/pygit2/pull/1552)
 
 - Accept commit objects in `Repository.set_head()` to detach HEAD
   [#750](https://github.com/libgit2/pygit2/issues/750)
@@ -21,17 +23,33 @@
   [#1032](https://github.com/libgit2/pygit2/issues/1032)
   [#1545](https://github.com/libgit2/pygit2/pull/1545)
 
+- Add `Repository.merge_bases()`
+  [#1529](https://github.com/libgit2/pygit2/pull/1529)
+
 - Accept `bytes` in `Repository.create_note()`
   [#1021](https://github.com/libgit2/pygit2/issues/1021)
   [#1541](https://github.com/libgit2/pygit2/pull/1541)
+
+Fixes:
+
+- Fix `os.PathLike` type annotations for path parameters
+  [#1307](https://github.com/libgit2/pygit2/issues/1307)
+  [#1532](https://github.com/libgit2/pygit2/pull/1532)
+  [#1534](https://github.com/libgit2/pygit2/pull/1534)
+  [#1537](https://github.com/libgit2/pygit2/pull/1537)
+
+- Fix memory leak in `Filter.check()` when a filter passes through
+  [#1551](https://github.com/libgit2/pygit2/pull/1551)
 
 - Fix `Repository.diff(cached=True)` to compare the index with the last commit
   [#712](https://github.com/libgit2/pygit2/issues/712)
   [#1540](https://github.com/libgit2/pygit2/pull/1540)
 
 - Fix `Tree.diff_to_index()` ignoring keyword arguments
+  [8a092ce4](https://github.com/libgit2/pygit2/commit/8a092ce4)
 
 - Fix segfault in `create_blob_fromiobase()` for unreadable streams
+  [e8f17768](https://github.com/libgit2/pygit2/commit/e8f17768)
 
 - Fix `Repository.write_archive()` failing on repositories with submodules
   [#1542](https://github.com/libgit2/pygit2/pull/1542)
@@ -43,17 +61,8 @@
 - Fix reference leak in `Filter.check()` with unset attributes
   [#1544](https://github.com/libgit2/pygit2/pull/1544)
 
-- Add `Repository.merge_bases()`
-  [#1529](https://github.com/libgit2/pygit2/pull/1529)
-
 - Fix `status()` reporting ignored files with `untracked_files="no"`
   [#1530](https://github.com/libgit2/pygit2/pull/1530)
-
-- Accept `os.PathLike` in more `Repository` methods typing
-  [#1307](https://github.com/libgit2/pygit2/issues/1307)
-  [#1532](https://github.com/libgit2/pygit2/pull/1532)
-  [#1534](https://github.com/libgit2/pygit2/pull/1534)
-  [#1537](https://github.com/libgit2/pygit2/pull/1537)
 
 - Fix `Repository.checkout()` with an outdated `Reference` object
   [#1355](https://github.com/libgit2/pygit2/issues/1355)
@@ -66,7 +75,7 @@
   [#1201](https://github.com/libgit2/pygit2/issues/1201)
   [#1531](https://github.com/libgit2/pygit2/pull/1531)
 
-- Fix `Remote.get_refspec()` returning a broken object for out-of-range positions
+- Fix `Remote.get_refspec()` to raise `IndexError` for out-of-range positions
   [#1550](https://github.com/libgit2/pygit2/pull/1550)
 
 Breaking changes:
