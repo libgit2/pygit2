@@ -1371,3 +1371,41 @@ def test_merge_file_from_index(testrepo: Repository) -> None:
         hello_txt_executable.mode,
         get_hello_txt_from_repo(),
     )
+
+
+@pytest.mark.parametrize(
+    'line',
+    [
+        pytest.param(b'caf\xe9', id='latin-1'),
+        pytest.param('café'.encode(), id='utf-8'),
+        pytest.param(b'a\x00b', id='null byte'),
+    ],
+)
+@pytest.mark.parametrize('conflict', [False, True])
+def test_merge_file_from_index_contents(
+    testrepo: Repository, line: bytes, conflict: bool
+) -> None:
+    # libgit2 takes a file for binary only if a null byte is near its start
+    middle = b'line\n' * 2000 + line + b'\n'
+
+    def entry(first: bytes, last: bytes) -> IndexEntry:
+        blob_id = testrepo.create_blob(first + middle + last)
+        return IndexEntry('file.txt', blob_id, FileMode.BLOB)
+
+    ancestor = entry(b'1\n', b'2\n')
+    ours = entry(b'ours\n', b'2\n')
+    theirs = entry(b'theirs\n' if conflict else b'1\n', b'theirs\n')
+
+    res = testrepo.merge_file_from_index(ancestor, ours, theirs)
+    assert res.automergeable is not conflict
+    first = b'ours\n'
+    if conflict:
+        first = b'<<<<<<< file.txt\nours\n=======\ntheirs\n>>>>>>> file.txt\n'
+    contents = res.contents.encode('utf-8', errors='surrogateescape')
+    assert contents == first + middle + b'theirs\n'
+
+
+def test_merge_file_from_index_empty(testrepo: Repository) -> None:
+    empty = IndexEntry('file.txt', testrepo.create_blob(b''), FileMode.BLOB)
+    res = testrepo.merge_file_from_index(empty, empty, empty)
+    assert res == MergeFileResult(True, 'file.txt', FileMode.BLOB, '')
