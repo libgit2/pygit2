@@ -432,6 +432,9 @@ class RemoteCollection:
 
     def get(self, name: str) -> Remote | None:
         """Return the remote with the given name, or None if not found."""
+        # An int would be a positional lookup in __getitem__.
+        if not isinstance(name, str):
+            raise TypeError(f'expected str, not {type(name).__name__}')
         try:
             return self[name]
         except (KeyError, InvalidSpecError):
@@ -439,10 +442,9 @@ class RemoteCollection:
             # GIT_EINVALIDSPEC for a name that is not a valid remote name.
             return None
 
-    def __contains__(self, name: object) -> bool:
+    def __contains__(self, name: str) -> bool:
         """Return True if a remote with the given name exists."""
-        # An int would be a positional lookup in __getitem__.
-        return isinstance(name, str) and self.get(name) is not None
+        return self.get(name) is not None
 
     def _ffi_names(self) -> Generator[char_pointer, None, None]:
         with utils.new_git_strarray() as names:
