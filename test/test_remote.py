@@ -237,11 +237,27 @@ def test_remote_collection(testrepo: Repository) -> None:
     with pytest.raises(KeyError):
         testrepo.remotes['upstream']
 
+    origin = testrepo.remotes.get('origin')
+    assert origin is not None
+    assert origin.name == 'origin'
+    assert testrepo.remotes.get('upstream') is None
+    assert testrepo.remotes.get('not a valid..name') is None
+
+    assert 'origin' in testrepo.remotes
+    assert 'upstream' not in testrepo.remotes
+    assert 'not a valid..name' not in testrepo.remotes
+    for key in (0, None, b'origin'):
+        with pytest.raises(TypeError):
+            testrepo.remotes.get(key)  # type: ignore[arg-type]
+        with pytest.raises(TypeError):
+            key in testrepo.remotes  # type: ignore[operator]
+
     name = 'upstream'
     url = 'https://github.com/libgit2/pygit2.git'
     remote = testrepo.remotes.create(name, url)
     assert remote.name in testrepo.remotes.names()
     assert remote.name in [x.name for x in testrepo.remotes]
+    assert name in testrepo.remotes
 
 
 @utils.requires_refcount

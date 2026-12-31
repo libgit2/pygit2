@@ -32,7 +32,7 @@ from typing import TYPE_CHECKING, Any, Literal
 from pygit2 import RemoteCallbacks
 
 from . import utils
-from ._pygit2 import Oid
+from ._pygit2 import InvalidSpecError, Oid
 from .callbacks import (
     git_custom_headers,
     git_fetch_options,
@@ -429,6 +429,22 @@ class RemoteCollection:
         check_error(err)
 
         return Remote(self._repo, cremote[0])
+
+    def get(self, name: str) -> Remote | None:
+        """Return the remote with the given name, or None if not found."""
+        # An int would be a positional lookup in __getitem__.
+        if not isinstance(name, str):
+            raise TypeError(f'expected str, not {type(name).__name__}')
+        try:
+            return self[name]
+        except (KeyError, InvalidSpecError):
+            # As in References.get: git_remote_lookup reports
+            # GIT_EINVALIDSPEC for a name that is not a valid remote name.
+            return None
+
+    def __contains__(self, name: str) -> bool:
+        """Return True if a remote with the given name exists."""
+        return self.get(name) is not None
 
     def _ffi_names(self) -> Generator[char_pointer, None, None]:
         with utils.new_git_strarray() as names:
