@@ -80,7 +80,7 @@ Blob_diff(Blob *self, PyObject *args, PyObject *kwds)
     int err;
     char *keywords[] = {"blob", "flags", "old_as_path", "new_as_path", "context_lines", "interhunk_lines", NULL};
 
-    if (!PyArg_ParseTupleAndKeywords(args, kwds, "|O!IssHH", keywords,
+    if (!PyArg_ParseTupleAndKeywords(args, kwds, "|O!IssII", keywords,
                                      &BlobType, &other, &opts.flags,
                                      &old_as_path, &new_as_path,
                                      &opts.context_lines, &opts.interhunk_lines))
