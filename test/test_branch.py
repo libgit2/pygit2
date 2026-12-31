@@ -26,6 +26,7 @@
 """Tests for branch methods."""
 
 import os
+import sys
 
 import pytest
 
@@ -307,3 +308,47 @@ def test_branches_get_invalid_name(testrepo: Repository) -> None:
     assert repo.branches.get('my branch') is None
     assert 'my branch' not in repo.branches
     assert repo.branches.get('does-not-exist') is None
+
+
+@pytest.mark.skipif(
+    sys.platform != 'linux', reason='Needs file names that are not valid UTF-8'
+)
+def test_branch_name_not_utf8(testrepo: Repository) -> None:
+    """The names returned for branches that are not UTF-8 can be used."""
+    commit = testrepo[LAST_COMMIT]
+    assert isinstance(commit, Commit)
+
+    # b'caf\xe9' is Latin-1
+    name = os.fsdecode(b'caf\xe9')
+    branch = testrepo.branches.create(name, commit)
+    assert branch.raw_branch_name == b'caf\xe9'
+    assert b'caf\xe9' in testrepo.raw_listall_branches()
+
+    assert name in list(testrepo.branches)
+    assert name in testrepo.branches
+    assert testrepo.branches[name].target == LAST_COMMIT
+    assert name in list(testrepo.branches.with_commit(LAST_COMMIT))
+    branch = testrepo.lookup_branch(b'caf\xe9')
+    assert branch is not None
+    assert branch.target == LAST_COMMIT
+
+    new_name = os.fsdecode(b'th\xe9')
+    assert branch.rename(new_name).raw_branch_name == b'th\xe9'
+    assert name not in testrepo.branches
+    testrepo.branches.delete(new_name)
+    assert sorted(testrepo.branches) == ['i18n', 'master']
+
+
+def test_branch_name_wrong_type(testrepo: Repository) -> None:
+    commit = testrepo[LAST_COMMIT]
+    assert isinstance(commit, Commit)
+    branch = testrepo.branches['i18n']
+    for name in (None, 1):
+        with pytest.raises(TypeError):
+            testrepo.lookup_branch(name)
+        with pytest.raises(TypeError):
+            testrepo.create_branch(name, commit)
+        with pytest.raises(TypeError):
+            branch.rename(name)
+    with pytest.raises(ValueError):
+        testrepo.lookup_branch('mas\0ter')

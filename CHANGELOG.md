@@ -94,6 +94,9 @@ Fixes:
 - Fix `DiffFile.size` and `OdbBackend.read_header()` for sizes of 2 GiB and more
   [#1557](https://github.com/libgit2/pygit2/pull/1557)
 
+- Fix `UnicodeEncodeError` when looking up, creating or renaming a branch whose
+  name is not valid UTF-8
+
 Breaking changes:
 
 - Remove deprecated `IndexEntry.oid`, use `entry.id` instead

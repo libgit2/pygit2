@@ -116,14 +116,15 @@ Branch_rename(Branch *self, PyObject *args)
 {
     int err, force = 0;
     git_reference *c_out;
-    const char *c_name;
+    PyObject *py_name = NULL;
 
     CHECK_REFERENCE(self);
 
-    if (!PyArg_ParseTuple(args, "s|i", &c_name, &force))
+    if (!PyArg_ParseTuple(args, "O&|i", PyUnicode_FSConverter, &py_name, &force))
         return NULL;
 
-    err = git_branch_move(&c_out, self->reference, c_name, force);
+    err = git_branch_move(&c_out, self->reference, PyBytes_AS_STRING(py_name), force);
+    Py_DECREF(py_name);
     if (err == GIT_OK)
         return wrap_branch(c_out, self->repo);
     else
