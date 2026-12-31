@@ -30,6 +30,10 @@
   [#1021](https://github.com/libgit2/pygit2/issues/1021)
   [#1541](https://github.com/libgit2/pygit2/pull/1541)
 
+- Support `'name' in repo.remotes` and add `RemoteCollection.get()`
+  [#1080](https://github.com/libgit2/pygit2/issues/1080)
+  [#1553](https://github.com/libgit2/pygit2/pull/1553)
+
 Fixes:
 
 - Fix `os.PathLike` type annotations for path parameters
@@ -78,8 +82,17 @@ Fixes:
 - Fix `Remote.get_refspec()` to raise `IndexError` for out-of-range positions
   [#1550](https://github.com/libgit2/pygit2/pull/1550)
 
-- Fix `Repository.merge_file_from_index()` dropping the contents after a null
-  byte, and raising an error for contents that are not UTF-8 or are empty
+- Fix `Repository.merge_file_from_index()` truncating at NUL bytes and failing
+  on non-UTF-8 data
+  [#1554](https://github.com/libgit2/pygit2/pull/1554)
+
+- Fix `context_lines` and `interhunk_lines` diff options on big-endian and
+  for values above 65535
+  [#812](https://github.com/libgit2/pygit2/issues/812)
+  [#1556](https://github.com/libgit2/pygit2/pull/1556)
+
+- Fix `DiffFile.size` and `OdbBackend.read_header()` for sizes of 2 GiB and more
+  [#1557](https://github.com/libgit2/pygit2/pull/1557)
 
 Breaking changes:
 
