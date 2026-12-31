@@ -334,15 +334,15 @@ PyObject *
 Repository_lookup_branch(Repository *self, PyObject *args)
 {
     git_reference *c_reference;
-    const char *c_name;
-    Py_ssize_t c_name_len;
+    PyObject *py_name = NULL;
     git_branch_t branch_type = GIT_BRANCH_LOCAL;
     int err;
 
-    if (!PyArg_ParseTuple(args, "s#|I", &c_name, &c_name_len, &branch_type))
+    if (!PyArg_ParseTuple(args, "O&|I", PyUnicode_FSConverter, &py_name, &branch_type))
         return NULL;
 
-    err = git_branch_lookup(&c_reference, self->repo, c_name, branch_type);
+    err = git_branch_lookup(&c_reference, self->repo, PyBytes_AS_STRING(py_name), branch_type);
+    Py_DECREF(py_name);
     if (err == 0)
         return wrap_branch(c_reference, self);
 
@@ -1337,13 +1337,16 @@ Repository_create_branch(Repository *self, PyObject *args)
 {
     Commit *py_commit;
     git_reference *c_reference;
-    char *c_name;
+    PyObject *py_name = NULL;
     int err, force = 0;
 
-    if (!PyArg_ParseTuple(args, "sO!|i", &c_name, &CommitType, &py_commit, &force))
+    if (!PyArg_ParseTuple(args, "O&O!|i", PyUnicode_FSConverter, &py_name,
+                          &CommitType, &py_commit, &force))
         return NULL;
 
-    err = git_branch_create(&c_reference, self->repo, c_name, py_commit->commit, force);
+    err = git_branch_create(&c_reference, self->repo, PyBytes_AS_STRING(py_name),
+                            py_commit->commit, force);
+    Py_DECREF(py_name);
     if (err < 0)
         return Error_set(err);
 

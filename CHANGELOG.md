@@ -81,6 +81,9 @@ Fixes:
 - Fix `Repository.merge_file_from_index()` dropping the contents after a null
   byte, and raising an error for contents that are not UTF-8 or are empty
 
+- Fix `UnicodeEncodeError` when looking up, creating or renaming a branch whose
+  name is not valid UTF-8
+
 Breaking changes:
 
 - Remove deprecated `IndexEntry.oid`, use `entry.id` instead
