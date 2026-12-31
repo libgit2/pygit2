@@ -430,15 +430,19 @@ class RemoteCollection:
 
         return Remote(self._repo, cremote[0])
 
+    def get(self, name: str) -> Remote | None:
+        """Return the remote with the given name, or None if not found."""
+        try:
+            return self[name]
+        except (KeyError, InvalidSpecError):
+            # As in References.get: git_remote_lookup reports
+            # GIT_EINVALIDSPEC for a name that is not a valid remote name.
+            return None
+
     def __contains__(self, name: object) -> bool:
         """Return True if a remote with the given name exists."""
-        if not isinstance(name, str):
-            return False
-        try:
-            self[name]
-        except (KeyError, InvalidSpecError):
-            return False
-        return True
+        # An int would be a positional lookup in __getitem__.
+        return isinstance(name, str) and self.get(name) is not None
 
     def _ffi_names(self) -> Generator[char_pointer, None, None]:
         with utils.new_git_strarray() as names:
