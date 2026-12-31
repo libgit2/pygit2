@@ -30,6 +30,7 @@ import binascii
 import subprocess
 import sys
 import weakref
+import zlib
 from collections.abc import Generator, Iterator
 from pathlib import Path
 
@@ -184,6 +185,16 @@ def test_read_prefix_cb_raises_runtime_error(
 ) -> None:
     with pytest.raises(RuntimeError, match='boom'):
         pygit2.OdbBackend.read_prefix(raising_backend, BLOB_HEX[:4])
+
+
+def test_read_header_over_2_gib(tmp_path: Path) -> None:
+    size = 3 * 1024**3
+    # Only the header is read, so the content can be missing
+    loose_object = tmp_path / BLOB_HEX[:2] / BLOB_HEX[2:]
+    loose_object.parent.mkdir()
+    loose_object.write_bytes(zlib.compress(b'blob %d\0' % size))
+    backend = pygit2.OdbBackendLoose(tmp_path, 5, False)
+    assert backend.read_header(BLOB_OID) == (ObjectType.BLOB, size)
 
 
 def test_read_header_cb_raises_runtime_error(

@@ -518,7 +518,7 @@ OdbBackend_read_header(OdbBackend *self, PyObject *py_hex)
         return NULL;
     }
 
-    return Py_BuildValue("(ni)", type, len);
+    return Py_BuildValue("(nN)", type, PyLong_FromSize_t(len));
 }
 
 PyDoc_STRVAR(OdbBackend_exists__doc__,

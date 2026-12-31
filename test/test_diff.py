@@ -33,8 +33,10 @@ from pathlib import Path
 import pytest
 
 import pygit2
-from pygit2 import Diff, Repository
+from pygit2 import Diff, DiffFile, Repository
 from pygit2.enums import DeltaStatus, DiffFlag, DiffOption, DiffStatsFormat, FileMode
+from pygit2.ffi import ffi
+from pygit2.utils import ptr_to_bytes
 
 from .utils import diff_safeiter
 
@@ -501,6 +503,13 @@ def test_deltas(barerepo: Repository) -> None:
         assert delta.old_file.mode == patch_delta.old_file.mode
         assert delta.new_file.mode == patch_delta.new_file.mode
         assert delta.flags == patch_delta.flags
+
+
+def test_diff_file_size_over_2_gib() -> None:
+    size = 6 * 1024**3
+    diff_file = ffi.new('git_diff_file *')  # type: ignore[call-overload]
+    diff_file.size = size
+    assert DiffFile.from_c(ptr_to_bytes(diff_file)).size == size
 
 
 def test_diff_parse(barerepo: Repository) -> None:
