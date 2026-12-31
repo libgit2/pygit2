@@ -78,6 +78,9 @@ Fixes:
 - Fix `Remote.get_refspec()` to raise `IndexError` for out-of-range positions
   [#1550](https://github.com/libgit2/pygit2/pull/1550)
 
+- Fix `Repository.merge_file_from_index()` dropping the contents after a null
+  byte, and raising an error for contents that are not UTF-8 or are empty
+
 Breaking changes:
 
 - Remove deprecated `IndexEntry.oid`, use `entry.id` instead

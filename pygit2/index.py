@@ -432,7 +432,9 @@ class MergeFileResult:
     'The mode that the resultant merge file should use'
 
     contents: str
-    'Contents of the file, which might include conflict markers'
+    """Contents of the file, which might include conflict markers. Bytes that are
+    not valid UTF-8 are decoded with the 'surrogateescape' error handler, encode
+    the contents the same way to get the original bytes."""
 
     def __repr__(self):
         t = type(self)
@@ -455,7 +457,9 @@ class MergeFileResult:
         automergeable = centry.automergeable != 0
         path = decode_fs_path(ffi.string(centry.path)) if centry.path else None
         mode = FileMode(centry.mode)
-        contents = ffi.string(centry.ptr, centry.len).decode('utf-8')
+        # Not ffi.string(), which stops at the first null byte
+        raw_contents = ffi.buffer(centry.ptr, centry.len)[:] if centry.ptr else b''
+        contents = raw_contents.decode('utf-8', errors='surrogateescape')
 
         return MergeFileResult(automergeable, path, mode, contents)
 

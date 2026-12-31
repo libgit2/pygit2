@@ -874,8 +874,10 @@ class BaseRepository(_Repository):
         )
         check_error(err)
 
-        mergeFileResult = MergeFileResult._from_c(cmergeresult)
-        C.git_merge_file_result_free(cmergeresult)
+        try:
+            mergeFileResult = MergeFileResult._from_c(cmergeresult)
+        finally:
+            C.git_merge_file_result_free(cmergeresult)
 
         assert mergeFileResult is not None
         return mergeFileResult
