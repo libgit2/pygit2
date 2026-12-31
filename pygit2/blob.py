@@ -84,7 +84,9 @@ class _BlobIO(io.RawIOBase):
                     try:
                         chunk = self._queue.get_nowait()
                     except Empty:
-                        return self._eof()
+                        # EOF, see below. Not handled here, so an error of the
+                        # writer isn't chained to `Empty`.
+                        chunk = None
                 else:
                     # The bounded wait is what makes a lost wakeup
                     # self-heal instead of deadlocking.
@@ -149,8 +151,7 @@ class BlobIO(io.BufferedReader, AbstractContextManager):
     Implements io.BufferedReader.
 
     If the content can't be read or filtered, e.g. because a filter raises an
-    exception, reading raises the error once the data written before it has
-    been read.
+    exception, reading raises the error when it reaches the end of the data.
 
     Example:
 

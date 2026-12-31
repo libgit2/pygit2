@@ -442,4 +442,5 @@ def test_blobio_read_with_failed_writer(testrepo: Repository) -> None:
     assert not thread.is_alive()
     assert len(errors) == 1
     assert isinstance(errors[0], ValueError)
+    assert errors[0].__context__ is None
     reader.close()
