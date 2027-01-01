@@ -52,3 +52,45 @@ def test_get_trailers_array(repo: Repository) -> None:
 
     assert trailers['Bug'] == expected_trailers['Bug']
     assert trailers['Signed-off-by'] == expected_trailers['Signed-off-by']
+
+
+def create_commit(repo: Repository, message: str, encoding: str = 'utf-8') -> Commit:
+    author = pygit2.Signature('Alice', 'alice@example.com')
+    tree = repo.TreeBuilder().write()
+    oid = repo.create_commit(None, author, author, message, tree, [], encoding)
+    commit = repo[oid]
+    assert isinstance(commit, Commit)
+    return commit
+
+
+def test_message_trailers_list_repeated_keys(repo: Repository) -> None:
+    commit = create_commit(
+        repo,
+        'Add feature\n\n'
+        'Signed-off-by: Alice <alice@example.com>\n'
+        'Bug: 1234\n'
+        'Signed-off-by: Bob <bob@example.com>\n',
+    )
+
+    assert commit.message_trailers == {
+        'Bug': '1234',
+        'Signed-off-by': 'Bob <bob@example.com>',
+    }
+    assert commit.message_trailers_list == [
+        ('Signed-off-by', 'Alice <alice@example.com>'),
+        ('Bug', '1234'),
+        ('Signed-off-by', 'Bob <bob@example.com>'),
+    ]
+
+
+def test_message_trailers_list_empty(repo: Repository) -> None:
+    commit = create_commit(repo, 'Add feature\n')
+
+    assert commit.message_trailers_list == []
+
+
+def test_message_trailers_list_encoding(repo: Repository) -> None:
+    commit = create_commit(repo, 'Add feature\n\nAcked-by: José\n', 'iso-8859-1')
+
+    assert b'Jos\xe9' in commit.raw_message
+    assert commit.message_trailers_list == [('Acked-by', 'José')]

@@ -98,7 +98,8 @@ Commit_gpg_signature__get__(Commit *self)
 
 
 PyDoc_STRVAR(Commit_message_trailers__doc__,
-    "Returns commit message trailers (e.g., Bug: 1234) as a dictionary."
+    "Returns commit message trailers (e.g., Bug: 1234) as a dictionary.\n"
+    "Only the last value of a repeated key is kept."
 );
 
 PyObject *
@@ -135,6 +136,63 @@ Commit_message_trailers__get__(Commit *self)
 error:
     git_message_trailer_array_free(&gmt_arr);
     Py_CLEAR(dict);
+    return NULL;
+}
+
+PyDoc_STRVAR(Commit_message_trailers_list__doc__,
+    "Returns commit message trailers as a list of (key, value) tuples in message order.\n"
+    "All occurrences of repeated keys are kept."
+);
+
+PyObject *
+Commit_message_trailers_list__get__(Commit *self)
+{
+    if (Object__load((Object*)self) == NULL) { return NULL; } // Lazy load
+
+    git_message_trailer_array trailers = {0};
+    PyObject *list;
+    const char *message = git_commit_message(self->commit);
+    const char *encoding = git_commit_message_encoding(self->commit);
+
+    if (message == NULL)
+        return Error_set(GIT_ERROR);
+
+    int err = git_message_trailers(&trailers, message);
+    if (err < 0) {
+        git_message_trailer_array_free(&trailers);
+        return Error_set(err);
+    }
+
+    list = PyList_New(trailers.count);
+    if (list == NULL)
+        goto error;
+
+    for (size_t i = 0; i < trailers.count; i++) {
+        PyObject *key = to_unicode(trailers.trailers[i].key, encoding, NULL);
+        if (key == NULL)
+            goto error;
+
+        PyObject *value = to_unicode(trailers.trailers[i].value, encoding, NULL);
+        if (value == NULL) {
+            Py_DECREF(key);
+            goto error;
+        }
+
+        PyObject *pair = PyTuple_Pack(2, key, value);
+        Py_DECREF(key);
+        Py_DECREF(value);
+        if (pair == NULL)
+            goto error;
+
+        PyList_SET_ITEM(list, i, pair);
+    }
+
+    git_message_trailer_array_free(&trailers);
+    return list;
+
+error:
+    git_message_trailer_array_free(&trailers);
+    Py_XDECREF(list);
     return NULL;
 }
 
@@ -311,6 +369,7 @@ PyGetSetDef Commit_getseters[] = {
     GETTER(Commit, parents),
     GETTER(Commit, parent_ids),
     GETTER(Commit, message_trailers),
+    GETTER(Commit, message_trailers_list),
     {NULL}
 };
 
