@@ -23,10 +23,13 @@
 # the Free Software Foundation, 51 Franklin Street, Fifth Floor,
 # Boston, MA 02110-1301, USA.
 
+import socket
 import sys
 from collections.abc import Callable, Generator
 from contextlib import AbstractContextManager
 from pathlib import Path
+from threading import Thread
+from typing import BinaryIO
 
 import pytest
 
@@ -446,6 +449,91 @@ def test_push_when_up_to_date_succeeds(
     origin_tip = origin[origin.head.target].id
     clone_tip = clone[clone.head.target].id
     assert origin_tip == clone_tip
+
+
+@pytest.mark.parametrize(
+    'connect_with, expected_services',
+    [
+        ('list_heads', [b'git-upload-pack', b'git-receive-pack']),
+        ('connect_fetch', [b'git-upload-pack', b'git-receive-pack']),
+        ('connect_push', [b'git-receive-pack']),
+    ],
+)
+def test_push_after_connect(
+    testrepo: Repository, connect_with: str, expected_services: list[bytes]
+) -> None:
+    ref = b'refs/heads/to-delete'
+    oid = b'1' * 40
+    services: list[bytes] = []
+    commands: list[bytes] = []
+    errors: list[BaseException] = []
+
+    def pkt_line(data: bytes) -> bytes:
+        return b'%04x' % (len(data) + 4) + data
+
+    def read_pkt(stream: BinaryIO) -> bytes:
+        header = stream.read(4)
+        assert len(header) == 4, 'incomplete pkt-line header'
+        if header == b'0000':
+            return b''
+        size = int(header, 16) - 4
+        data = stream.read(size)
+        assert len(data) == size, 'incomplete pkt-line payload'
+        return data
+
+    def serve(listener: socket.socket) -> None:
+        try:
+            with listener:
+                for _ in expected_services:
+                    conn, _addr = listener.accept()
+                    with conn, conn.makefile('rb') as stream:
+                        conn.settimeout(5)
+                        service = read_pkt(stream).split(b' ', 1)[0]
+                        services.append(service)
+                        if service == b'git-upload-pack':
+                            caps = b'ofs-delta'
+                        else:
+                            assert service == b'git-receive-pack'
+                            caps = b'report-status delete-refs'
+                        advert = oid + b' ' + ref + b'\0' + caps + b'\n'
+                        conn.sendall(pkt_line(advert) + b'0000')
+                        if service == b'git-upload-pack':
+                            assert read_pkt(stream) == b''
+                            continue
+                        while command := read_pkt(stream):
+                            commands.append(command.split(b'\0', 1)[0])
+                        conn.sendall(
+                            pkt_line(b'unpack ok\n')
+                            + pkt_line(b'ok ' + ref + b'\n')
+                            + b'0000'
+                        )
+        except BaseException as error:
+            errors.append(error)
+
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as listener:
+        listener.bind(('127.0.0.1', 0))
+        listener.listen()
+        listener.settimeout(5)
+        port = listener.getsockname()[1]
+        remote = testrepo.remotes.create_anonymous(f'git://127.0.0.1:{port}/repo')
+        server = Thread(target=serve, args=(listener,), daemon=True)
+        server.start()
+        try:
+            if connect_with == 'list_heads':
+                assert [head.name for head in remote.list_heads()] == [ref.decode()]
+            elif connect_with == 'connect_fetch':
+                remote.connect()
+            else:
+                remote.connect(direction=C.GIT_DIRECTION_PUSH)
+            remote.push([':' + ref.decode()])
+        finally:
+            server.join(timeout=10)
+
+    assert not server.is_alive(), 'git server did not finish'
+    if errors:
+        raise errors[0]
+    assert services == expected_services
+    assert commands == [b' '.join((oid, b'0' * 40, ref))]
 
 
 def test_push_transfer_progress(
