@@ -46,7 +46,7 @@ Show trailers from the last commit
 
     >>> last = repo[repo.head.target]
     >>> for commit in repo.walk(last.id, pygit2.enums.SortMode.TIME):
-    >>>     print(commit.message_trailers.get('Bug'))
+    >>>     print(dict(commit.message_trailers_list).get('Bug'))
 
 Use ``message_trailers_list`` to get every occurrence of a repeated trailer in
 message order.

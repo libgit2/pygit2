@@ -403,8 +403,7 @@ class Commit(_ObjectBase[GitCommitC]):
     message: str
     message_encoding: str
     message_trailers: dict[str, str]
-    @property
-    def message_trailers_list(self) -> list[tuple[str, str]]: ...
+    message_trailers_list: list[tuple[str, str]]
     parent_ids: list[Oid]
     parents: list[Commit]
     raw_message: bytes

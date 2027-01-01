@@ -99,18 +99,30 @@ Commit_gpg_signature__get__(Commit *self)
 
 PyDoc_STRVAR(Commit_message_trailers__doc__,
     "Returns commit message trailers (e.g., Bug: 1234) as a dictionary.\n"
-    "Only the last value of a repeated key is kept."
+    "Only the last value of a repeated key is kept.\n"
+    "\n"
+    "Deprecated: use Commit.message_trailers_list instead."
 );
 
 PyObject *
 Commit_message_trailers__get__(Commit *self)
 {
+    if (PyErr_WarnEx(PyExc_DeprecationWarning,
+            "Commit.message_trailers is deprecated, use Commit.message_trailers_list instead",
+            1) < 0)
+        return NULL;
+
+    if (Object__load((Object*)self) == NULL) { return NULL; } // Lazy load
+
     git_message_trailer_array gmt_arr;
     int i, trailer_count, err;
     PyObject *dict;
-    PyObject *py_val;
+    PyObject *py_key, *py_val;
     const char *message = git_commit_message(self->commit);
     const char *encoding = git_commit_message_encoding(self->commit);
+
+    if (message == NULL)
+        return Error_set(GIT_ERROR);
 
     err = git_message_trailers(&gmt_arr, message);
     if (err < 0)
@@ -122,8 +134,18 @@ Commit_message_trailers__get__(Commit *self)
 
     trailer_count = gmt_arr.count;
     for (i=0; i < trailer_count; i++) {
+        py_key = to_unicode(gmt_arr.trailers[i].key, encoding, NULL);
+        if (py_key == NULL)
+            goto error;
+
         py_val = to_unicode(gmt_arr.trailers[i].value, encoding, NULL);
-        err = PyDict_SetItemString(dict, gmt_arr.trailers[i].key, py_val);
+        if (py_val == NULL) {
+            Py_DECREF(py_key);
+            goto error;
+        }
+
+        err = PyDict_SetItem(dict, py_key, py_val);
+        Py_DECREF(py_key);
         Py_DECREF(py_val);
         if (err < 0)
             goto error;

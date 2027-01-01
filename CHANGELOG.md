@@ -9,6 +9,11 @@
 
 Features:
 
+- Add `Commit.message_trailers_list` to return every trailer as a list of
+  `(key, value)` tuples
+  [#1170](https://github.com/libgit2/pygit2/issues/1170)
+  [#1560](https://github.com/libgit2/pygit2/pull/1560)
+
 - Add `flags` parameter to `Index.add_all()`
   [#1539](https://github.com/libgit2/pygit2/pull/1539)
 
@@ -135,6 +140,9 @@ Breaking changes:
   `workdir_path` to `pygit2.init_repository()` for a separate git directory)
 
 Deprecations:
+
+- Deprecate `Commit.message_trailers`, use `Commit.message_trailers_list`
+  instead (or `dict(commit.message_trailers_list)` for the previous dict)
 
 - Deprecate `Repository.read(...)` and `Repository.write(...)`, use
   `Repository.odb.read(...)` and `Repository.odb.write(...)` instead

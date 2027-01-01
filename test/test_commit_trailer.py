@@ -48,13 +48,18 @@ def test_get_trailers_array(repo: Repository) -> None:
     }
     commit = repo.get(commit_hash)
     assert isinstance(commit, Commit)
-    trailers = commit.message_trailers
+    with pytest.warns(
+        DeprecationWarning, match='Commit.message_trailers is deprecated'
+    ):
+        trailers = commit.message_trailers
 
     assert trailers['Bug'] == expected_trailers['Bug']
     assert trailers['Signed-off-by'] == expected_trailers['Signed-off-by']
 
 
-def create_commit(repo: Repository, message: str, encoding: str = 'utf-8') -> Commit:
+def _create_commit(
+    repo: Repository, message: str | bytes, encoding: str = 'utf-8'
+) -> Commit:
     author = pygit2.Signature('Alice', 'alice@example.com')
     tree = repo.TreeBuilder().write()
     oid = repo.create_commit(None, author, author, message, tree, [], encoding)
@@ -64,7 +69,7 @@ def create_commit(repo: Repository, message: str, encoding: str = 'utf-8') -> Co
 
 
 def test_message_trailers_list_repeated_keys(repo: Repository) -> None:
-    commit = create_commit(
+    commit = _create_commit(
         repo,
         'Add feature\n\n'
         'Signed-off-by: Alice <alice@example.com>\n'
@@ -72,10 +77,13 @@ def test_message_trailers_list_repeated_keys(repo: Repository) -> None:
         'Signed-off-by: Bob <bob@example.com>\n',
     )
 
-    assert commit.message_trailers == {
-        'Bug': '1234',
-        'Signed-off-by': 'Bob <bob@example.com>',
-    }
+    with pytest.warns(
+        DeprecationWarning, match='Commit.message_trailers is deprecated'
+    ):
+        assert commit.message_trailers == {
+            'Bug': '1234',
+            'Signed-off-by': 'Bob <bob@example.com>',
+        }
     assert commit.message_trailers_list == [
         ('Signed-off-by', 'Alice <alice@example.com>'),
         ('Bug', '1234'),
@@ -84,13 +92,27 @@ def test_message_trailers_list_repeated_keys(repo: Repository) -> None:
 
 
 def test_message_trailers_list_empty(repo: Repository) -> None:
-    commit = create_commit(repo, 'Add feature\n')
+    commit = _create_commit(repo, 'Add feature\n')
 
     assert commit.message_trailers_list == []
 
 
 def test_message_trailers_list_encoding(repo: Repository) -> None:
-    commit = create_commit(repo, 'Add feature\n\nAcked-by: José\n', 'iso-8859-1')
+    commit = _create_commit(repo, 'Add feature\n\nAcked-by: José\n', 'iso-8859-1')
 
     assert b'Jos\xe9' in commit.raw_message
+    with pytest.warns(DeprecationWarning):
+        assert commit.message_trailers == {'Acked-by': 'José'}
     assert commit.message_trailers_list == [('Acked-by', 'José')]
+
+
+def test_message_trailers_invalid_encoding(repo: Repository) -> None:
+    commit = _create_commit(repo, b'Add feature\n\nAcked-by: \xff\n')
+
+    with (
+        pytest.warns(DeprecationWarning),
+        pytest.raises(UnicodeDecodeError),
+    ):
+        commit.message_trailers
+    with pytest.raises(UnicodeDecodeError):
+        commit.message_trailers_list
