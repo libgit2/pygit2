@@ -255,9 +255,9 @@ The `cibuildwheel` configuration in `pyproject.toml` pins:
 - `LIBSSH2_VERSION="1.11.1"`
 - `OPENSSL_VERSION="3.5.10"`
 
-and skips `*musllinux_ppc64le` plus testing on `*-*linux_ppc64le`,
-`*-*linux_riscv64` and `pp*-macosx_arm64`. On Windows it uses the
-`Visual Studio 18 2026` CMake generator for x64/x86 and ARM64.
+and skips `*musllinux_ppc64le` plus testing on `*-*linux_ppc64le` and
+`*-*linux_riscv64`. On Windows it uses the `Visual Studio 18 2026` CMake
+generator for x64/x86 and ARM64.
 
 ## Security Considerations
 
