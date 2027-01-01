@@ -161,6 +161,7 @@ class Remote:
         self._repo = repo
         self._remote = ptr
         self._stored_exception = None
+        self._connection_direction: int | None = None
 
     def __del__(self) -> None:
         C.git_remote_free(self._remote)
@@ -211,6 +212,7 @@ class Remote:
                         custom_headers.ptr,
                     )
                     payload.check_error(err)
+                    self._connection_direction = direction
 
     def fetch(
         self,
@@ -389,6 +391,13 @@ class Remote:
             with git_proxy_options(self, payload.push_options.proxy_opts, proxy):
                 with StrArray(specs) as refspecs, StrArray(push_options) as pushopts:
                     pushopts.assign_to(opts.remote_push_options)
+                    # libgit2 reuses an open connection whatever its direction.
+                    # With a separate push url it can't always reconnect safely.
+                    if (
+                        self._connection_direction == C.GIT_DIRECTION_FETCH
+                        and self.push_url is None
+                    ):
+                        check_error(C.git_remote_disconnect(self._remote))
                     err = C.git_remote_push(self._remote, refspecs.ptr, opts)
                     payload.check_error(err)
 
