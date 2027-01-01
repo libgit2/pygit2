@@ -5,9 +5,11 @@
 
 - Raise minimum supported PyPy version to 8.0.1
   [#1442](https://github.com/libgit2/pygit2/issues/1442)
+  [#1559](https://github.com/libgit2/pygit2/pull/1559)
 
-- Add `flags` parameter to `Index.add_all()`, e.g. to force-add ignored files
-  with `IndexAddOption.FORCE`
+Features:
+
+- Add `flags` parameter to `Index.add_all()`
   [#1539](https://github.com/libgit2/pygit2/pull/1539)
 
 - Add `Reference.is_branch`, `is_remote`, `is_tag` and `is_note` properties
@@ -97,11 +99,11 @@ Fixes:
 - Fix `DiffFile.size` and `OdbBackend.read_header()` for sizes of 2 GiB and more
   [#1557](https://github.com/libgit2/pygit2/pull/1557)
 
-- Fix `UnicodeEncodeError` when looking up, creating or renaming a branch whose
-  name is not valid UTF-8
+- Fix using branch names that are not valid UTF-8
+  [#1555](https://github.com/libgit2/pygit2/pull/1555)
 
-- Fix `BlobIO` waiting forever, or ending early without an error, when reading or
-  filtering the blob fails; reading now raises the error
+- Fix `BlobIO` hanging or returning incomplete data on read errors
+  [#1558](https://github.com/libgit2/pygit2/pull/1558)
 
 Breaking changes:
 
