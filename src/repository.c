@@ -1316,13 +1316,17 @@ Repository_create_tag(Repository *self, PyObject *args)
 
 
 PyDoc_STRVAR(Repository_create_branch__doc__,
-  "create_branch(name: str, commit: Commit, force: bool = False) -> Branch\n"
+  "create_branch(name: str, commit: Commit | Oid | str, force: bool = False) -> Branch\n"
   "\n"
   "Create a new branch \"name\" which points to a commit.\n"
   "\n"
   "Returns: Branch\n"
   "\n"
   "Parameters:\n"
+  "\n"
+  "commit\n"
+  "    A Commit, or an Oid or hex string identifying a commit.\n"
+  "    The hex string may be abbreviated.\n"
   "\n"
   "force\n"
   "    If True branches will be overridden, otherwise (the default) an\n"
@@ -1335,22 +1339,51 @@ PyDoc_STRVAR(Repository_create_branch__doc__,
 PyObject *
 Repository_create_branch(Repository *self, PyObject *args)
 {
-    Commit *py_commit;
+    PyObject *py_commit, *py_branch = NULL;
+    const git_commit *commit;
+    git_commit *owned_commit = NULL;
     git_reference *c_reference;
     PyObject *py_name = NULL;
     int err, force = 0;
 
-    if (!PyArg_ParseTuple(args, "O&O!|i", PyUnicode_FSConverter, &py_name,
-                          &CommitType, &py_commit, &force))
+    if (!PyArg_ParseTuple(args, "O&O|i", PyUnicode_FSConverter, &py_name,
+                          &py_commit, &force))
         return NULL;
 
-    err = git_branch_create(&c_reference, self->repo, PyBytes_AS_STRING(py_name),
-                            py_commit->commit, force);
-    Py_DECREF(py_name);
-    if (err < 0)
-        return Error_set(err);
+    if (PyObject_TypeCheck(py_commit, &CommitType)) {
+        commit = ((Commit *)py_commit)->commit;
+    } else {
+        git_oid oid;
+        size_t len;
 
-    return wrap_branch(c_reference, self);
+        if (!PyObject_TypeCheck(py_commit, &OidType) && !PyUnicode_Check(py_commit)) {
+            Error_type_error("commit must be a Commit, Oid, or str; got %.200s", py_commit);
+            goto out;
+        }
+
+        len = py_oid_to_git_oid(py_commit, &oid);
+        if (len == 0)
+            goto out;
+
+        err = git_commit_lookup_prefix(&owned_commit, self->repo, &oid, len);
+        if (err < 0) {
+            Error_set(err);
+            goto out;
+        }
+        commit = owned_commit;
+    }
+
+    err = git_branch_create(&c_reference, self->repo, PyBytes_AS_STRING(py_name),
+                            commit, force);
+    if (err < 0)
+        Error_set(err);
+    else
+        py_branch = wrap_branch(c_reference, self);
+
+out:
+    git_commit_free(owned_commit);
+    Py_DECREF(py_name);
+    return py_branch;
 }
 
 

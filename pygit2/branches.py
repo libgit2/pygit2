@@ -102,7 +102,9 @@ class Branches:
             if self._commit is None or self.get(branch_name) is not None:
                 yield branch_name
 
-    def create(self, name: str, commit: Commit, force: bool = False) -> Branch:
+    def create(
+        self, name: str, commit: Commit | Oid | str, force: bool = False
+    ) -> Branch:
         """Create a new branch pointing to the given commit.
 
         Parameters:
@@ -110,8 +112,9 @@ class Branches:
         name : str
             The name of the branch to create.
 
-        commit : Commit
-            The commit the branch will point to.
+        commit : Commit | Oid | str
+            A Commit, or an Oid or hex string identifying a commit. The hex
+            string may be abbreviated.
 
         force : bool
             If True, overwrite the branch if it already exists. Otherwise
