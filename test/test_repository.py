@@ -186,6 +186,95 @@ def test_checkout_ref(testrepo: Repository) -> None:
     assert 'bye.txt' not in testrepo.status()
 
 
+@pytest.mark.parametrize('target_type', [Commit, Oid, str])
+def test_checkout_commit(
+    testrepo: Repository, target_type: type[Commit] | type[Oid] | type[str]
+) -> None:
+    commit = testrepo.lookup_reference('refs/heads/i18n').peel(Commit)
+    targets: dict[type[Commit] | type[Oid] | type[str], Commit | Oid | str] = {
+        Commit: commit,
+        Oid: commit.id,
+        str: str(commit.id),
+    }
+    workdir = Path(testrepo.workdir)
+    assert not (workdir / 'new').exists()
+
+    testrepo.checkout(targets[target_type], strategy=CheckoutStrategy.FORCE)
+
+    assert (workdir / 'new').is_file()
+    assert testrepo.status() == {}
+    assert testrepo.head_is_detached
+    assert testrepo.head.target == commit.id
+
+
+def test_checkout_commit_paths(testrepo: Repository) -> None:
+    head = testrepo.head
+    oid = testrepo.lookup_reference('refs/heads/i18n').peel(Commit).id
+
+    testrepo.checkout(oid, paths=['new'])
+
+    assert (Path(testrepo.workdir) / 'new').is_file()
+    assert testrepo.status()['new'] == FileStatus.INDEX_NEW
+    assert not testrepo.head_is_detached
+    assert testrepo.head.name == head.name
+    assert testrepo.head.target == head.target
+
+
+def test_checkout_commit_conflict(testrepo: Repository) -> None:
+    head = testrepo.head
+    oid = testrepo.lookup_reference('refs/heads/i18n').peel(Commit).id
+
+    with pytest.raises(pygit2.GitError, match='conflict'):
+        testrepo.checkout(oid)
+
+    assert not testrepo.head_is_detached
+    assert testrepo.head.name == head.name
+    assert testrepo.head.target == head.target
+
+
+@pytest.mark.parametrize('kind', ['tree', 'blob', 'tag', 'unknown'])
+def test_checkout_commit_invalid_oid(testrepo: Repository, kind: str) -> None:
+    head = testrepo.head
+    commit = testrepo.lookup_reference('refs/heads/i18n').peel(Commit)
+    status = testrepo.status()
+    if kind == 'tree':
+        oid = commit.tree.id
+    elif kind == 'blob':
+        oid = commit.tree['new'].id
+    elif kind == 'tag':
+        sig = commit.committer
+        oid = testrepo.create_tag(
+            'checkout-test', commit.id, ObjectType.COMMIT, sig, 'tag'
+        )
+    else:
+        oid = Oid(hex='f' * 40)
+
+    for target in (oid, str(oid)):
+        if kind == 'unknown':
+            with pytest.raises(KeyError, match=str(oid)):
+                testrepo.checkout(target, strategy=CheckoutStrategy.FORCE)
+        else:
+            with pytest.raises(TypeError, match='expected Commit'):
+                testrepo.checkout(target, strategy=CheckoutStrategy.FORCE)
+
+        assert not testrepo.head_is_detached
+        assert testrepo.head.name == head.name
+        assert testrepo.head.target == head.target
+        assert testrepo.status() == status
+
+
+@pytest.mark.parametrize('kind', ['abbreviated', 'short_branch', 'unknown'])
+def test_checkout_commit_invalid_name(testrepo: Repository, kind: str) -> None:
+    names = {
+        'abbreviated': str(testrepo.head.peel(Commit).id)[:7],
+        'short_branch': 'master',
+        'unknown': 'refs/heads/missing',
+    }
+    expected = KeyError if kind == 'unknown' else pygit2.InvalidSpecError
+    with pytest.raises(expected):
+        testrepo.checkout(names[kind])
+
+
 def test_checkout_callbacks(testrepo: Repository) -> None:
     ref_i18n = testrepo.lookup_reference('refs/heads/i18n')
 

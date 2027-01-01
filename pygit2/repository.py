@@ -466,22 +466,22 @@ class BaseRepository(_Repository):
 
     def checkout(
         self,
-        refname: str | None | Reference = None,
+        refname: str | Reference | Commit | Oid | None = None,
         **kwargs,
     ) -> None:
         """
-        Checkout the given reference using the given strategy, and update the
-        HEAD.
-        The reference may be a reference name or a Reference object.
+        Checkout the given reference or commit using the given strategy, and
+        update HEAD after a successful checkout.
         The default strategy is SAFE | RECREATE_MISSING.
 
-        If no reference is given, checkout from the index.
+        If no reference or commit is given, checkout from the index.
 
         Parameters:
 
-        refname : str or Reference
-            The reference to checkout. After checkout, the current branch will
-            be switched to this one.
+        refname : str or Reference or Commit or Oid or None
+            A reference name or Reference to switch to, or a Commit, Oid, or
+            full hexadecimal commit ID to detach HEAD at that commit. Strings
+            are looked up as reference names first.
 
         strategy : CheckoutStrategy
             A ``CheckoutStrategy`` value. The default is ``SAFE | RECREATE_MISSING``.
@@ -490,8 +490,8 @@ class BaseRepository(_Repository):
             Alternative checkout path to workdir.
 
         paths : list[str]
-            A list of files to checkout from the given reference.
-            If paths is provided, HEAD will not be set to the reference.
+            A list of files to checkout from the given reference or commit.
+            If paths is provided, HEAD is left unchanged.
 
         callbacks : CheckoutCallbacks
             Optional. Supply a `callbacks` object to get information about
@@ -509,6 +509,10 @@ class BaseRepository(_Repository):
             >>> checkout('HEAD')
 
           This is identical to calling checkout_head().
+
+        * To checkout a commit and detach HEAD::
+
+            >>> repo.checkout('5470a671a80ac3789f1a6a8cefbcf43ce7af0563')
         """
 
         # Case 1: Checkout index
@@ -519,14 +523,32 @@ class BaseRepository(_Repository):
         if refname == 'HEAD':
             return self.checkout_head(**kwargs)
 
-        # Case 3: Reference
         if isinstance(refname, Reference):
             refname = refname.name
+        elif isinstance(refname, Commit):
+            refname = refname.id
 
-        # Look up a Reference object again, it may be older than the last commit
-        reference = self.lookup_reference(refname)
-        oid = reference.resolve().target
+        oid: Oid | str
+        if isinstance(refname, Oid):
+            oid = refname
+        else:
+            # Look up a Reference object again, it may be older than the last commit.
+            try:
+                reference = self.lookup_reference(refname)
+            except (KeyError, InvalidSpecError):
+                if (
+                    not isinstance(refname, str)
+                    or len(refname) != GIT_OID_SHA1_HEXSIZE
+                    or not all(c in hexdigits for c in refname)
+                ):
+                    raise
+                refname = oid = Oid(hex=refname)
+            else:
+                oid = reference.resolve().target
+
         treeish = self[oid]
+        if isinstance(refname, Oid) and not isinstance(treeish, Commit):
+            raise TypeError(f'expected Commit, got {type(treeish)}')
         self.checkout_tree(treeish, **kwargs)
 
         if kwargs.get('paths') is None:
