@@ -27,11 +27,12 @@
 
 import os
 import sys
+from collections.abc import Callable
 
 import pytest
 
 import pygit2
-from pygit2 import Commit, Repository
+from pygit2 import Branch, Commit, Oid, Repository
 from pygit2.enums import BranchType
 
 LAST_COMMIT = '2be5719152d4f82c7302b1c0932d8e5f0a4a0e98'
@@ -206,6 +207,59 @@ def test_create_branch(testrepo: Repository) -> None:
 
     # try to create existing reference with force
     assert testrepo.create_branch('version1', commit, True).target == LAST_COMMIT
+
+
+BranchCreator = Callable[[str, Commit | Oid | str, bool], Branch]
+
+
+@pytest.fixture(params=['repository', 'local'])
+def create_branch(
+    testrepo: Repository, request: pytest.FixtureRequest
+) -> BranchCreator:
+    if request.param == 'repository':
+        return testrepo.create_branch
+    return testrepo.branches.local.create
+
+
+@pytest.mark.parametrize(
+    'commit_id',
+    [Oid(hex=LAST_COMMIT), LAST_COMMIT, LAST_COMMIT[:7]],
+    ids=['oid', 'hex', 'short-hex'],
+)
+def test_create_branch_from_id(
+    testrepo: Repository, create_branch: BranchCreator, commit_id: Oid | str
+) -> None:
+    expected = Oid(hex=LAST_COMMIT)
+    assert create_branch('feature', commit_id, False).target == expected
+    assert testrepo.branches.local['feature'].target == expected
+
+
+def test_create_branch_force_with_oid(
+    testrepo: Repository, create_branch: BranchCreator
+) -> None:
+    commit = testrepo[LAST_COMMIT]
+    assert isinstance(commit, Commit)
+    create_branch('feature', commit, False)
+
+    target = Oid(hex=I18N_LAST_COMMIT)
+    assert create_branch('feature', target, True).target == target
+    assert testrepo.branches.local['feature'].target == target
+
+
+def test_create_branch_rejects_invalid_target(
+    testrepo: Repository, create_branch: BranchCreator
+) -> None:
+    commit = testrepo[LAST_COMMIT]
+    assert isinstance(commit, Commit)
+
+    for oid in (commit.tree_id, Oid(hex='1' * 40)):
+        with pytest.raises(pygit2.NotFoundError):
+            create_branch('feature', oid, False)
+        assert 'feature' not in testrepo.branches.local
+
+    with pytest.raises(TypeError, match=r'Commit, Oid, or str'):
+        create_branch('feature', 123, False)
+    assert 'feature' not in testrepo.branches.local
 
 
 def test_delete(testrepo: Repository) -> None:
