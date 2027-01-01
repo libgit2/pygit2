@@ -10,7 +10,7 @@ and a high-level, Pythonic API for repository manipulation.
 - **Version**: 2.0.0.dev0 (canonical version is defined in `pygit2/_build.py`)
 - **License**: GPLv2 with linking exception (see `COPYING`)
 - **Maintainer**: J. David Ibáñez
-- **Python Support**: 3.11 – 3.15 and PyPy3 7.3+
+- **Python Support**: 3.11 – 3.15 and PyPy3 8.0.1+
 - **libgit2 Version**: 2.0.0
 - **Homepage**: <https://www.pygit2.org/>
 - **Repository**: <https://github.com/libgit2/pygit2>

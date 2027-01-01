@@ -3,6 +3,9 @@
 - Upgrade to libgit2 2.0.0
   [2ab0f412](https://github.com/libgit2/pygit2/commit/2ab0f412)
 
+- Raise minimum supported PyPy version to 8.0.1
+  [#1442](https://github.com/libgit2/pygit2/issues/1442)
+
 - Add `flags` parameter to `Index.add_all()`, e.g. to force-add ignored files
   with `IndexAddOption.FORCE`
   [#1539](https://github.com/libgit2/pygit2/pull/1539)

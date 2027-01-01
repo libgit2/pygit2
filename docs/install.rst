@@ -47,7 +47,7 @@ Requirements
 Supported versions of Python:
 
 - Python 3.11 to 3.15
-- PyPy3 7.3+
+- PyPy3 8.0.1+
 
 Python requirements (these are specified in ``setup.py``):
 
