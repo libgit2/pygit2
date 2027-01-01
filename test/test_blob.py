@@ -394,7 +394,6 @@ def test_blobio_close_early_many_chunks(testrepo: Repository) -> None:
     assert not reader.raw._thread.is_alive()  # type: ignore[attr-defined]
 
 
-@pytest.mark.filterwarnings('ignore::pytest.PytestUnhandledThreadExceptionWarning')
 def test_blobio_close_with_failed_writer(testrepo: Repository) -> None:
     # Regression test: if the writer thread dies before signaling EOF (here
     # an invalid commit_id makes it raise), close() must not wait forever
@@ -415,3 +414,33 @@ def test_blobio_close_with_failed_writer(testrepo: Repository) -> None:
     closer.start()
     closer.join(timeout=10)
     assert not closer.is_alive()
+
+
+def test_blobio_read_with_failed_writer(testrepo: Repository) -> None:
+    # Regression test: if the writer thread fails, read() must raise its error
+    # instead of waiting forever. It runs in a thread so a regression fails
+    # the test instead of hanging the test suite.
+    blob = testrepo[testrepo.create_blob_fromworkdir('bye.txt')]
+    assert isinstance(blob, pygit2.Blob)
+    reader = pygit2.BlobIO(
+        blob,
+        as_path='bye.txt',
+        flags=BlobFilter.ATTRIBUTES_FROM_COMMIT,
+        commit_id='not-a-valid-oid',  # type: ignore[arg-type]
+    )
+    errors: list[Exception] = []
+
+    def read() -> None:
+        try:
+            reader.read()
+        except Exception as exc:
+            errors.append(exc)
+
+    thread = threading.Thread(target=read, daemon=True)
+    thread.start()
+    thread.join(timeout=10)
+    assert not thread.is_alive()
+    assert len(errors) == 1
+    assert isinstance(errors[0], ValueError)
+    assert errors[0].__context__ is None
+    reader.close()

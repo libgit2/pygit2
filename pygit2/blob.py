@@ -32,10 +32,11 @@ class _BlobIO(io.RawIOBase):
         self._queue: Queue | None = Queue(maxsize=1)
         self._ready = threading.Event()
         self._writer_closed = threading.Event()
+        self._writer_error: BaseException | None = None
         self._chunk: bytes | None = None
         self._thread = threading.Thread(
-            target=self._blob._write_to_queue,
-            args=(self._queue, self._ready, self._writer_closed),
+            target=self._run_writer,
+            args=(self._queue,),
             kwargs={
                 'as_path': as_path,
                 'flags': int(flags),
@@ -44,6 +45,22 @@ class _BlobIO(io.RawIOBase):
             daemon=True,
         )
         self._thread.start()
+
+    def _run_writer(self, queue: Queue, **kwargs) -> None:
+        # The stream's close callback isn't always reached when filtering
+        # fails, and may be reached before the failure is known. So EOF is
+        # signaled from here, once the outcome is known.
+        try:
+            self._blob._write_to_queue(queue, self._ready, threading.Event(), **kwargs)
+        except BaseException as exc:
+            self._writer_error = exc
+        finally:
+            self._writer_closed.set()
+
+    def _eof(self) -> int:
+        if self._writer_error is not None:
+            raise self._writer_error
+        return 0
 
     def __exit__(self, exc_type, exc_value, traceback):
         self.close()
@@ -67,8 +84,9 @@ class _BlobIO(io.RawIOBase):
                     try:
                         chunk = self._queue.get_nowait()
                     except Empty:
-                        # EOF
-                        return 0
+                        # EOF, see below. Not handled here, so an error of the
+                        # writer isn't chained to `Empty`.
+                        chunk = None
                 else:
                     # The bounded wait is what makes a lost wakeup
                     # self-heal instead of deadlocking.
@@ -79,8 +97,7 @@ class _BlobIO(io.RawIOBase):
                 if chunk:
                     self._chunk = chunk
                 elif self._writer_closed.is_set():
-                    # EOF
-                    return 0
+                    return self._eof()
 
             if len(self._chunk) <= len(b):
                 bytes_written = len(self._chunk)
@@ -132,6 +149,9 @@ class BlobIO(io.BufferedReader, AbstractContextManager):
 
     Supports reading both raw and filtered blob content.
     Implements io.BufferedReader.
+
+    If the content can't be read or filtered, e.g. because a filter raises an
+    exception, reading raises the error when it reaches the end of the data.
 
     Example:
 

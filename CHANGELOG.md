@@ -97,6 +97,9 @@ Fixes:
 - Fix `UnicodeEncodeError` when looking up, creating or renaming a branch whose
   name is not valid UTF-8
 
+- Fix `BlobIO` waiting forever, or ending early without an error, when reading or
+  filtering the blob fails; reading now raises the error
+
 Breaking changes:
 
 - Remove deprecated `IndexEntry.oid`, use `entry.id` instead

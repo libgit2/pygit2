@@ -1,6 +1,7 @@
 import codecs
 import gc
 import sys
+import threading
 import weakref
 from collections.abc import Callable, Generator
 from io import BytesIO
@@ -49,6 +50,23 @@ class _BufferedFilter(pygit2.Filter):
 
     def close(self, write_next: Callable[[bytes], None]) -> None:
         write_next(_rot13(self.buf.getvalue()))
+
+
+class _FailingWriteFilter(pygit2.Filter):
+    attributes = 'text'
+
+    def write(
+        self,
+        data: bytes,
+        src: FilterSource,
+        write_next: Callable[[bytes], None],
+    ) -> None:
+        raise ValueError('failed to write')
+
+
+class _FailingCloseFilter(_BufferedFilter):
+    def close(self, write_next: Callable[[bytes], None]) -> None:
+        raise ValueError('failed to close')
 
 
 class _PassthroughFilter(_Rot13Filter):
@@ -130,6 +148,36 @@ def test_filter_buffered(testrepo: Repository, buffered_filter: Filter) -> None:
         assert b'olr jbeyq\n' == reader.read()
     with pygit2.BlobIO(blob, 'bye.txt', flags=flags) as reader:
         assert b'bye world\n' == reader.read()
+
+
+@pytest.mark.parametrize('filter', [_FailingWriteFilter, _FailingCloseFilter])
+def test_blobio_filter_error(testrepo: Repository, filter: type[Filter]) -> None:
+    # Regression test: reading must raise when a filter fails, neither wait
+    # forever nor end as if the blob was empty. It runs in a thread so a
+    # regression fails the test instead of hanging the test suite.
+    blob = testrepo[testrepo.create_blob_fromworkdir('bye.txt')]
+    assert isinstance(blob, Blob)
+    results: list[bytes | Exception] = []
+
+    def read(reader: pygit2.BlobIO) -> None:
+        try:
+            results.append(reader.read())
+        except Exception as exc:
+            results.append(exc)
+
+    fixture = _filter_fixture('failing', filter)
+    next(fixture)
+    try:
+        with pygit2.BlobIO(blob, as_path='bye.txt') as reader:
+            thread = threading.Thread(target=read, args=(reader,), daemon=True)
+            thread.start()
+            thread.join(timeout=10)
+            assert not thread.is_alive()
+    finally:
+        next(fixture, None)
+
+    assert len(results) == 1
+    assert isinstance(results[0], OSError)
 
 
 def test_filter_passthrough(testrepo: Repository, passthrough_filter: Filter) -> None:
