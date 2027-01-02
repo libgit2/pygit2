@@ -31,7 +31,14 @@ import pytest
 
 import pygit2
 from pygit2 import Repository
-from pygit2.enums import FileStatus, MergeAnalysis, MergeFavor, MergeFileFlag, MergeFlag
+from pygit2.enums import (
+    FileStatus,
+    MergeAnalysis,
+    MergeFavor,
+    MergeFileFlag,
+    MergeFlag,
+    ObjectType,
+)
 
 
 @pytest.mark.parametrize('id', [None, 42, '5ebeeebb320790caf276b9fc8b24546d63316533'])
@@ -181,6 +188,29 @@ def test_merge_commits(mergerepo: Repository) -> None:
     merge_tree = index.write_tree()
 
     assert merge_tree == merge_commits_tree
+
+
+def test_merge_commits_tag_and_invalid(mergerepo: Repository) -> None:
+    branch_head = pygit2.Oid(hex='03490f16b15a09913edb3a067a3dc67fbb8d41f1')
+    tagger = pygit2.Signature('Test', 'test@example.com')
+    tag_oid = mergerepo.create_tag(
+        'merge-test-tag', branch_head, ObjectType.COMMIT, tagger, 'tag'
+    )
+    tag = mergerepo[tag_oid]
+    assert isinstance(tag, pygit2.Tag)
+
+    expected = mergerepo.merge_commits(mergerepo.head.target, branch_head).write_tree(
+        mergerepo
+    )
+    for theirs in (tag, tag_oid, str(tag_oid), str(tag_oid)[:8]):
+        index = mergerepo.merge_commits(mergerepo.head.target, theirs)
+        assert index.conflicts is None
+        assert index.write_tree(mergerepo) == expected
+
+    tree_oid = mergerepo[branch_head].peel(pygit2.Commit).tree.id
+    for non_commit in (mergerepo[tree_oid], tree_oid, str(tree_oid)[:8]):
+        with pytest.raises(pygit2.InvalidSpecError):
+            mergerepo.merge_commits(non_commit, branch_head)
 
 
 def test_merge_commits_favor(mergerepo: Repository) -> None:

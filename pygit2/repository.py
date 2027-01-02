@@ -906,8 +906,8 @@ class BaseRepository(_Repository):
 
     def merge_commits(
         self,
-        ours: str | Oid | Commit,
-        theirs: str | Oid | Commit,
+        ours: str | Oid | Commit | Object,
+        theirs: str | Oid | Commit | Object,
         favor: MergeFavor = MergeFavor.NORMAL,
         flags: MergeFlag = MergeFlag.FIND_RENAMES,
         file_flags: MergeFileFlag = MergeFileFlag.DEFAULT,
@@ -936,31 +936,28 @@ class BaseRepository(_Repository):
             A combination of enums.MergeFileFlag constants.
 
         Both "ours" and "theirs" can be a Commit, another object which peels to
-        a commit (such as a Tag), or the Oid (or hex string OID prefix) of a
-        commit.
+        a commit (such as a Tag), or the Oid (or hex string OID prefix) of an
+        object which peels to a commit.
+
+        String IDs are looked up by hexadecimal prefix: an unknown ID raises
+        KeyError, a prefix shorter than 4 characters raises AmbiguousError,
+        and a non-hexadecimal string raises InvalidError. Objects or IDs that
+        cannot be peeled to a commit raise InvalidSpecError.
         """
         ours_ptr = ffi.new('git_commit **')
         theirs_ptr = ffi.new('git_commit **')
         cindex = ffi.new('git_index **')
 
-        if isinstance(ours, (str, Oid)):
-            ours_object = self[ours]
-            if not isinstance(ours_object, Commit):
-                raise TypeError(f'expected Commit, got {type(ours_object)}')
-            ours = ours_object
-        if isinstance(theirs, (str, Oid)):
-            theirs_object = self[theirs]
-            if not isinstance(theirs_object, Commit):
-                raise TypeError(f'expected Commit, got {type(theirs_object)}')
-            theirs = theirs_object
+        ours_resolved = self[ours] if isinstance(ours, (str, Oid)) else ours
+        theirs_resolved = self[theirs] if isinstance(theirs, (str, Oid)) else theirs
 
-        ours = ours.peel(Commit)
-        theirs = theirs.peel(Commit)
+        ours_commit = ours_resolved.peel(Commit)
+        theirs_commit = theirs_resolved.peel(Commit)
 
         opts = self._merge_options(favor, flags, file_flags)
 
-        ffi.buffer(ours_ptr)[:] = ours._pointer[:]
-        ffi.buffer(theirs_ptr)[:] = theirs._pointer[:]
+        ffi.buffer(ours_ptr)[:] = ours_commit._pointer[:]
+        ffi.buffer(theirs_ptr)[:] = theirs_commit._pointer[:]
 
         err = C.git_merge_commits(cindex, self._repo, ours_ptr[0], theirs_ptr[0], opts)
         check_error(err)
