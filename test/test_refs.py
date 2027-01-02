@@ -31,6 +31,7 @@ import pytest
 
 from pygit2 import (
     AlreadyExistsError,
+    Blob,
     Commit,
     GitError,
     InvalidError,
@@ -651,18 +652,22 @@ def test_resolve_refish(testrepo: Repository) -> None:
         repo.resolve_refish('refs/foo')
 
     commit, ref = repo.resolve_refish('refs/heads/i18n')
+    assert ref is not None
     assert ref.name == 'refs/heads/i18n'
     assert commit.id == '5470a671a80ac3789f1a6a8cefbcf43ce7af0563'
 
     commit, ref = repo.resolve_refish('master')
+    assert ref is not None
     assert ref.name == 'refs/heads/master'
     assert commit.id == LAST_COMMIT
 
     commit, ref = repo.resolve_refish('origin/master')
+    assert ref is not None
     assert ref.name == 'refs/remotes/origin/master'
     assert commit.id == LAST_COMMIT
 
     commit, ref = repo.resolve_refish('version1')
+    assert ref is not None
     assert ref.name == 'refs/tags/version1'
     assert commit.id == LAST_COMMIT
 
@@ -673,6 +678,15 @@ def test_resolve_refish(testrepo: Repository) -> None:
     commit, ref = repo.resolve_refish('HEAD~1')
     assert ref is None
     assert commit.id == '5ebeeebb320790caf276b9fc8b24546d63316533'
+
+    tree_obj, ref = repo.resolve_refish('HEAD^{tree}')
+    assert ref is None
+    assert isinstance(tree_obj, Tree)
+
+    blob_oid = next(iter(tree_obj)).id
+    blob_obj, ref = repo.resolve_refish(str(blob_oid))
+    assert ref is None
+    assert isinstance(blob_obj, Blob)
 
 
 def test_reference_get_sha(testrepo: Repository) -> None:

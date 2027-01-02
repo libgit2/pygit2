@@ -906,6 +906,8 @@ def test_revert(
         ('tree', TypeError),
         ('other', TypeError),
         ('unknown', KeyError),
+        ('short', pygit2.AmbiguousError),
+        ('non-hex', pygit2.InvalidError),
     ],
 )
 def test_revert_invalid_commit(
@@ -917,6 +919,8 @@ def test_revert_invalid_commit(
         'tree': commit.tree,
         'other': object(),
         'unknown': '12345678',
+        'short': '123',
+        'non-hex': 'zzzz',
     }[kind]
 
     with pytest.raises(error):

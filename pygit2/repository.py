@@ -387,12 +387,13 @@ class BaseRepository(_Repository):
         """Return a list with all the reference objects in the repository."""
         return list(x for x in self.references.iterator())
 
-    def resolve_refish(self, refish: str) -> tuple[Commit, Reference]:
+    def resolve_refish(self, refish: str) -> tuple[Commit | Object, Reference | None]:
         """Convert a reference-like short name "ref-ish" to a valid
         (commit, reference) pair.
 
         If ref-ish resolves to a Reference, returns its peeled commit and the
-        Reference; otherwise returns (revparse_single(refish), None).
+        Reference; otherwise returns (revparse_single(refish), None), where the
+        first element can be any Git object (such as a Tree or Blob).
 
         Examples::
 
@@ -404,12 +405,10 @@ class BaseRepository(_Repository):
         try:
             reference = self.lookup_reference_dwim(refish)
         except (KeyError, InvalidSpecError):
-            reference = None
-            commit = self.revparse_single(refish)
-        else:
-            commit = reference.peel(Commit)  # type: ignore
+            return (self.revparse_single(refish), None)
 
-        return (commit, reference)  # type: ignore
+        commit = reference.peel(Commit)
+        return (commit, reference)
 
     def transaction(self) -> ReferenceTransaction:
         """Create a new reference transaction.
@@ -656,9 +655,10 @@ class BaseRepository(_Repository):
         b
             None, a Reference, an Object (Commit, Tree, or Blob), an Oid, or a
             str or bytes revspec (see revparse_single()).
-            If None, the working directory is compared to 'a'. (except
-            'cached' is True, in which case the index is compared to 'a').
-            Otherwise the referred object is compared to 'a'
+            If None and 'a' is a tree-ish object, the working directory is
+            compared to 'a' (or the index is compared to 'a' if 'cached' is
+            True). If 'a' is a Blob and 'b' is None, a ValueError is raised.
+            Otherwise the referred object is compared to 'a'.
 
         cached
             If True when 'b' is None, compare with the index instead of the
@@ -1867,6 +1867,10 @@ class BaseRepository(_Repository):
         commit
             The commit to revert, as a Commit, an Oid, or a full or
             abbreviated hexadecimal object ID.
+
+        String IDs are looked up by hexadecimal prefix: an unknown ID raises
+        KeyError, a prefix shorter than 4 characters raises AmbiguousError,
+        and a non-hexadecimal string raises InvalidError.
         """
         commit = self._resolve_commit(commit)
         commit_ptr = ffi.new('git_commit **')
@@ -1899,6 +1903,10 @@ class BaseRepository(_Repository):
 
         Both commits can be a Commit, an Oid, or a full or abbreviated
         hexadecimal object ID.
+
+        String IDs are looked up by hexadecimal prefix: an unknown ID raises
+        KeyError, a prefix shorter than 4 characters raises AmbiguousError,
+        and a non-hexadecimal string raises InvalidError.
         """
         revert_commit = self._resolve_commit(revert_commit)
         our_commit = self._resolve_commit(our_commit)
@@ -1948,6 +1956,10 @@ class BaseRepository(_Repository):
 
         Both commits can be a Commit, an Oid, or a full or abbreviated
         hexadecimal object ID.
+
+        String IDs are looked up by hexadecimal prefix: an unknown ID raises
+        KeyError, a prefix shorter than 4 characters raises AmbiguousError,
+        and a non-hexadecimal string raises InvalidError.
         """
         cherrypick_commit = self._resolve_commit(cherrypick_commit)
         our_commit = self._resolve_commit(our_commit)
@@ -2035,6 +2047,10 @@ class BaseRepository(_Repository):
             Encoding for a replacement `message` (defaults to UTF-8).
             Pass `None` to inherit the original commit's message encoding,
             using UTF-8 when the original commit has no encoding header.
+
+        String IDs for `commit` and `tree` are looked up by hexadecimal prefix:
+        an unknown ID raises KeyError, a prefix shorter than 4 characters
+        raises AmbiguousError, and a non-hexadecimal string raises InvalidError.
         """
 
         # Initialize parameters to pass on to C function git_commit_amend.

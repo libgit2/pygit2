@@ -183,6 +183,8 @@ def test_cherrypick_commit_mainline(emptyrepo: Repository) -> None:
         ('tree', TypeError),
         ('other', TypeError),
         ('unknown', KeyError),
+        ('short', pygit2.AmbiguousError),
+        ('non-hex', pygit2.InvalidError),
     ],
 )
 def test_cherrypick_commit_invalid_commit(
@@ -194,6 +196,8 @@ def test_cherrypick_commit_invalid_commit(
         'tree': commit.tree,
         'other': object(),
         'unknown': '12345678',
+        'short': '123',
+        'non-hex': 'zzzz',
     }[kind]
     for args in ((invalid, commit), (commit, invalid)):
         with pytest.raises(error):
