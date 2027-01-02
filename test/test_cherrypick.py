@@ -25,12 +25,13 @@
 
 """Tests for merging and information about it."""
 
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
 
 import pygit2
-from pygit2 import Commit, Repository
+from pygit2 import Commit, Oid, Repository
 from pygit2.enums import FileMode, RepositoryState
 
 
@@ -93,7 +94,18 @@ def make_commit(repo: Repository, files: dict[str, bytes], *parents: Commit) -> 
 
 
 @pytest.mark.parametrize('bare', [False, True])
-def test_cherrypick_commit(tmp_path: Path, bare: bool) -> None:
+@pytest.mark.parametrize(
+    'as_commit_arg',
+    [
+        pytest.param(lambda commit: commit, id='commit'),
+        pytest.param(lambda commit: commit.id, id='oid'),
+        pytest.param(lambda commit: str(commit.id), id='hex'),
+        pytest.param(lambda commit: str(commit.id)[:8], id='short-hex'),
+    ],
+)
+def test_cherrypick_commit(
+    tmp_path: Path, bare: bool, as_commit_arg: Callable[[Commit], Commit | Oid | str]
+) -> None:
     repo = pygit2.init_repository(tmp_path, bare=bare, initial_head='main')
     base = {'base': b'z'}
     z = make_commit(repo, base)
@@ -117,7 +129,7 @@ def test_cherrypick_commit(tmp_path: Path, bare: bool) -> None:
         original_index = index_path.read_bytes()
         original_status = repo.status()
 
-    index = repo.cherrypick_commit(a, b)
+    index = repo.cherrypick_commit(as_commit_arg(a), as_commit_arg(b))
 
     assert index.conflicts is None
     assert index.write_tree(repo) == expected.tree.id
@@ -164,9 +176,26 @@ def test_cherrypick_commit_mainline(emptyrepo: Repository) -> None:
     assert index.write_tree(emptyrepo) == second.tree.id
 
 
-def test_cherrypick_commit_wrong_type(emptyrepo: Repository) -> None:
+@pytest.mark.parametrize(
+    ('kind', 'error'),
+    [
+        ('tree-id', TypeError),
+        ('tree', TypeError),
+        ('other', TypeError),
+        ('unknown', KeyError),
+    ],
+)
+def test_cherrypick_commit_invalid_commit(
+    emptyrepo: Repository, kind: str, error: type[Exception]
+) -> None:
     commit = make_commit(emptyrepo, {'file': b'content'})
-    with pytest.raises(TypeError):
-        emptyrepo.cherrypick_commit(commit.tree, commit)  # type: ignore[arg-type]
-    with pytest.raises(TypeError):
-        emptyrepo.cherrypick_commit(commit, commit.tree)  # type: ignore[arg-type]
+    invalid = {
+        'tree-id': commit.tree.id,
+        'tree': commit.tree,
+        'other': object(),
+        'unknown': '12345678',
+    }[kind]
+    for args in ((invalid, commit), (commit, invalid)):
+        with pytest.raises(error):
+            emptyrepo.cherrypick_commit(*args)
+        assert emptyrepo.state() == RepositoryState.NONE

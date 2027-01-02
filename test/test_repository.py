@@ -26,6 +26,7 @@
 import shutil
 import sys
 import tempfile
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -838,7 +839,21 @@ def test_stash_apply_checkout_options(testrepo: Repository) -> None:
         assert f.read() == 'stashed content'
 
 
-def test_revert_commit(testrepo: Repository) -> None:
+commit_forms = pytest.mark.parametrize(
+    'as_commit_arg',
+    [
+        pytest.param(lambda commit: commit, id='commit'),
+        pytest.param(lambda commit: commit.id, id='oid'),
+        pytest.param(lambda commit: str(commit.id), id='hex'),
+        pytest.param(lambda commit: str(commit.id)[:8], id='short-hex'),
+    ],
+)
+
+
+@commit_forms
+def test_revert_commit(
+    testrepo: Repository, as_commit_arg: Callable[[Commit], Commit | Oid | str]
+) -> None:
     master = testrepo.head.peel()
     assert isinstance(master, Commit)
     commit_to_revert = testrepo['4ec4389a8068641da2d6578db0419484972284c8']
@@ -847,15 +862,23 @@ def test_revert_commit(testrepo: Repository) -> None:
     parent = commit_to_revert.parents[0]
     commit_diff_stats = parent.tree.diff_to_tree(commit_to_revert.tree).stats
 
-    revert_index = testrepo.revert_commit(commit_to_revert, master)
+    revert_index = testrepo.revert_commit(
+        as_commit_arg(commit_to_revert), as_commit_arg(master)
+    )
+    expected_index = testrepo.revert_commit(commit_to_revert, master)
     revert_diff_stats = revert_index.diff_to_tree(master.tree).stats
 
+    assert revert_index.write_tree() == expected_index.write_tree()
     assert revert_diff_stats.insertions == commit_diff_stats.deletions
     assert revert_diff_stats.deletions == commit_diff_stats.insertions
     assert revert_diff_stats.files_changed == commit_diff_stats.files_changed
+    assert testrepo.state() == RepositoryState.NONE
 
 
-def test_revert(testrepo: Repository) -> None:
+@commit_forms
+def test_revert(
+    testrepo: Repository, as_commit_arg: Callable[[Commit], Commit | Oid | str]
+) -> None:
     hello_txt = Path(testrepo.workdir) / 'hello.txt'
     commit_to_revert = testrepo['4ec4389a8068641da2d6578db0419484972284c8']
     assert isinstance(commit_to_revert, Commit)
@@ -865,7 +888,7 @@ def test_revert(testrepo: Repository) -> None:
     assert 'bonjour le monde' in hello_txt.read_text()
 
     # Revert addition of French line in hello.txt
-    testrepo.revert(commit_to_revert)
+    testrepo.revert(as_commit_arg(commit_to_revert))
 
     assert 'bonjour le monde' not in hello_txt.read_text()
     assert testrepo.status()['hello.txt'] == FileStatus.INDEX_MODIFIED
@@ -874,6 +897,36 @@ def test_revert(testrepo: Repository) -> None:
         testrepo.message
         == f'Revert "Say hello in French"\n\nThis reverts commit {commit_to_revert.id}.\n'
     )
+
+
+@pytest.mark.parametrize(
+    ('kind', 'error'),
+    [
+        ('tree-id', TypeError),
+        ('tree', TypeError),
+        ('other', TypeError),
+        ('unknown', KeyError),
+    ],
+)
+def test_revert_invalid_commit(
+    testrepo: Repository, kind: str, error: type[Exception]
+) -> None:
+    commit = testrepo.head.peel(Commit)
+    invalid = {
+        'tree-id': commit.tree.id,
+        'tree': commit.tree,
+        'other': object(),
+        'unknown': '12345678',
+    }[kind]
+
+    with pytest.raises(error):
+        testrepo.revert(invalid)  # type: ignore[arg-type]
+    assert testrepo.state() == RepositoryState.NONE
+
+    for args in ((invalid, commit), (commit, invalid)):
+        with pytest.raises(error):
+            testrepo.revert_commit(*args)
+        assert testrepo.state() == RepositoryState.NONE
 
 
 def test_default_signature(testrepo: Repository) -> None:
