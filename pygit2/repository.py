@@ -1848,24 +1848,40 @@ class BaseRepository(_Repository):
         )
         check_error(err)
 
-    def revert(self, commit: Commit) -> None:
+    def _resolve_commit(self, commit: Commit | Oid | str) -> Commit:
+        obj = self[commit] if isinstance(commit, (Oid, str)) else commit
+        if not isinstance(obj, Commit):
+            raise TypeError(f'expected Commit, got {type(obj)}')
+        return obj
+
+    def revert(self, commit: Commit | Oid | str) -> None:
         """
         Revert the given commit, producing changes in the index and working
         directory.
 
         This operation updates the repository's state and prepared message
         (MERGE_MSG).
+
+        Parameters:
+
+        commit
+            The commit to revert, as a Commit, an Oid, or a full or
+            abbreviated hexadecimal object ID.
         """
+        commit = self._resolve_commit(commit)
         commit_ptr = ffi.new('git_commit **')
         ffi.buffer(commit_ptr)[:] = commit._pointer[:]
         err = C.git_revert(self._repo, commit_ptr[0], ffi.NULL)
         check_error(err)
 
     def revert_commit(
-        self, revert_commit: Commit, our_commit: Commit, mainline: int = 0
+        self,
+        revert_commit: Commit | Oid | str,
+        our_commit: Commit | Oid | str,
+        mainline: int = 0,
     ) -> Index:
         """
-        Revert the given Commit against the given "our" Commit, producing an
+        Revert the given commit against the given "our" commit, producing an
         Index that reflects the result of the revert.
 
         Returns: an Index with the result of the revert.
@@ -1873,14 +1889,20 @@ class BaseRepository(_Repository):
         Parameters:
 
         revert_commit
-            The Commit to revert.
+            The commit to revert.
 
         our_commit
-            The Commit to revert against (eg, HEAD).
+            The commit to revert against (eg, HEAD).
 
         mainline
-            The parent of the revert Commit, if it is a merge (i.e. 1, 2).
+            The parent of the commit to revert, if it is a merge (i.e. 1, 2).
+
+        Both commits can be a Commit, an Oid, or a full or abbreviated
+        hexadecimal object ID.
         """
+        revert_commit = self._resolve_commit(revert_commit)
+        our_commit = self._resolve_commit(our_commit)
+
         cindex = ffi.new('git_index **')
         revert_commit_ptr = ffi.new('git_commit **')
         our_commit_ptr = ffi.new('git_commit **')
@@ -1900,10 +1922,13 @@ class BaseRepository(_Repository):
         return Index.from_c(self, cindex)
 
     def cherrypick_commit(
-        self, cherrypick_commit: Commit, our_commit: Commit, mainline: int = 0
+        self,
+        cherrypick_commit: Commit | Oid | str,
+        our_commit: Commit | Oid | str,
+        mainline: int = 0,
     ) -> Index:
         """
-        Cherry-pick the given Commit against the given "our" Commit, producing
+        Cherry-pick the given commit against the given "our" commit, producing
         an Index that reflects the result of the cherry-pick. This works on bare
         repositories and leaves HEAD, the repository index, and the working
         copy unchanged.
@@ -1913,17 +1938,19 @@ class BaseRepository(_Repository):
         Parameters:
 
         cherrypick_commit
-            The Commit to cherry-pick.
+            The commit to cherry-pick.
 
         our_commit
-            The Commit to cherry-pick onto (eg, HEAD).
+            The commit to cherry-pick onto (eg, HEAD).
 
         mainline
-            The parent of the cherry-picked Commit, if it is a merge (i.e. 1, 2).
+            The parent of the commit to cherry-pick, if it is a merge (i.e. 1, 2).
+
+        Both commits can be a Commit, an Oid, or a full or abbreviated
+        hexadecimal object ID.
         """
-        for commit in (cherrypick_commit, our_commit):
-            if not isinstance(commit, Commit):
-                raise TypeError(f'expected a Commit, got {type(commit)}')
+        cherrypick_commit = self._resolve_commit(cherrypick_commit)
+        our_commit = self._resolve_commit(our_commit)
 
         cindex = ffi.new('git_index **')
         cherrypick_commit_ptr = ffi.new('git_commit **')
