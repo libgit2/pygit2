@@ -3,8 +3,8 @@ References
 **********************************************************************
 
 .. autoclass:: pygit2.Repository
-   :members: lookup_reference, lookup_reference_dwim, raw_listall_references,
-             resolve_refish
+   :members: lookup_reference, lookup_reference_dwim, listall_references,
+             listall_reference_objects, raw_listall_references, resolve_refish
    :noindex:
 
    .. attribute:: references

@@ -57,6 +57,7 @@ in-memory Index representing the result of the merge.
 
 .. automethod:: pygit2.Repository.cherrypick_commit
 .. automethod:: pygit2.Repository.merge_commits
+.. automethod:: pygit2.Repository.merge_file_from_index
 .. automethod:: pygit2.Repository.merge_trees
 
 

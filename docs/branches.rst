@@ -3,7 +3,7 @@ Branches
 **********************************************************************
 
 .. autoclass:: pygit2.Repository
-   :members: lookup_branch, raw_listall_branches
+   :members: lookup_branch, listall_branches, raw_listall_branches
    :noindex:
 
    .. attribute:: branches

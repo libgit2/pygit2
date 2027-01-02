@@ -253,7 +253,7 @@ Creating commits
 ----------------
 
 .. autoclass:: pygit2.Repository
-   :members: create_commit
+   :members: create_commit, create_commit_string, create_commit_with_signature
    :noindex:
 
 Commits can be created by calling the ``create_commit`` method of the

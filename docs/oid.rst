@@ -81,3 +81,12 @@ Constants
 .. py:data:: GIT_OID_SHA1_HEXSIZE
 .. py:data:: GIT_OID_HEX_ZERO
 .. py:data:: GIT_OID_MINPREFIXLEN
+
+
+Expanding abbreviated OIDs
+==========================
+
+Given an abbreviated hexadecimal OID, ``expand_id`` finds the matching object
+in the repository and returns its full ``Oid``:
+
+.. automethod:: pygit2.Repository.expand_id
